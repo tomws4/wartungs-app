@@ -1,0 +1,3306 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0d10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="S4 Cockpit" />
+  <title>S4 Cockpit – Digitale Wartungshistorie & Intervall-App</title>
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+  <link id="pwa-icon-link" rel="icon" type="image/svg+xml" href="" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" href="" />
+
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --bg-subtle: #111319;
+      --card: #15181f;
+      --elev: #1e232d;
+      --elev-hover: #262c39;
+      --border: #2a3140;
+      --border-strong: #3a4458;
+      --text: #f3f5f8;
+      --text-muted: #9aa3b2;
+      --text-dim: #6b7485;
+      --tango: #d61f2c;
+      --tango-bright: #ff2a38;
+      --tango-soft: rgba(214, 31, 44, 0.16);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.16);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --radius-xs: 7px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --nav-h: 64px;
+      --bottom-h: 68px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ==================== GARAGE-MODUS ==================== */
+    body.garage-mode {
+      font-size: 17px;
+      --border: #475268;
+      --text-muted: #c2cad8;
+    }
+    body.garage-mode .btn,
+    body.garage-mode button,
+    body.garage-mode input:not([type="checkbox"]):not([type="radio"]),
+    body.garage-mode select,
+    body.garage-mode textarea {
+      min-height: 54px;
+      font-size: 16px !important;
+    }
+    body.garage-mode .chip {
+      padding: 12px 16px;
+      font-size: 15px;
+    }
+    body.garage-mode .card {
+      border-width: 2px;
+      padding: 20px;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: #2c3342; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--tango); }
+
+    /* ==================== LAYOUT ==================== */
+    #app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(var(--bottom-h) + 18px);
+    }
+    @media (min-width: 860px) {
+      #app { padding-bottom: 40px; }
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+    @media (min-width: 640px) {
+      .container { padding: 0 22px; }
+    }
+
+    /* ==================== HEADER ==================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(12, 13, 16, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-accent {
+      height: 3px;
+      background: linear-gradient(90deg, var(--tango) 0%, var(--tango-bright) 40%, #6b0f16 100%);
+    }
+    .topbar-inner {
+      min-height: var(--nav-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .s4-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--tango-bright), #8f111a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+      color: #fff;
+      box-shadow: 0 0 18px rgba(214, 31, 44, 0.45);
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .s4-badge::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, transparent 55%);
+    }
+    .brand-text { min-width: 0; }
+    .brand-title {
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Desktop Top Tabs */
+    .desktop-nav {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: var(--card);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    @media (min-width: 860px) {
+      .desktop-nav { display: flex; }
+    }
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.18s ease;
+      position: relative;
+    }
+    .nav-tab:hover { color: var(--text); background: var(--elev); }
+    .nav-tab.active {
+      background: var(--tango);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(214, 31, 44, 0.35);
+    }
+    .nav-badge {
+      background: var(--red);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 99px;
+      min-width: 18px;
+      text-align: center;
+    }
+    .nav-tab.active .nav-badge {
+      background: #fff;
+      color: var(--tango);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .veh-select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px 6px;
+    }
+    .veh-select {
+      background: transparent;
+      color: var(--text);
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 4px;
+      max-width: 145px;
+      outline: none;
+      cursor: pointer;
+    }
+    .veh-select option { background: var(--card); color: var(--text); }
+
+    /* Mobile Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      height: var(--bottom-h);
+      background: rgba(15, 17, 23, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    @media (min-width: 860px) {
+      .bottom-nav { display: none; }
+    }
+    .bnav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      position: relative;
+      padding: 4px 2px;
+    }
+    .bnav-btn.active { color: var(--tango-bright); }
+    .bnav-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 20%;
+      right: 20%;
+      height: 2.5px;
+      background: var(--tango-bright);
+      border-radius: 0 0 4px 4px;
+    }
+    .bnav-badge {
+      position: absolute;
+      top: 6px;
+      right: 18%;
+      background: var(--red);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 99px;
+    }
+
+    /* ==================== COMMON UI ==================== */
+    main { padding-top: 16px; flex: 1; }
+    .tab-panel { display: none; animation: fadeIn 0.18s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card-elev {
+      background: var(--elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.3px;
+    }
+    .muted { color: var(--text-muted); }
+    .dim { color: var(--text-dim); }
+    .mono { font-family: var(--mono); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid var(--border);
+      background: var(--elev);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--elev-hover); border-color: var(--border-strong); }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--tango);
+      border-color: var(--tango);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(214, 31, 44, 0.32);
+    }
+    .btn-primary:hover { background: var(--tango-bright); border-color: var(--tango-bright); }
+    .btn-green {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #4ade80;
+    }
+    .btn-green:hover { background: rgba(34, 197, 94, 0.28); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #f87171;
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+    .btn-ghost:hover { background: var(--elev); color: var(--text); }
+    .btn-sm { padding: 6px 10px; font-size: 12.5px; border-radius: 8px; }
+    .btn-icon { padding: 8px; min-width: 36px; }
+    .btn-garage-active {
+      background: var(--amber-soft) !important;
+      border-color: var(--amber) !important;
+      color: #fbbf24 !important;
+    }
+
+    /* Inputs */
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.2px;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg-subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--tango-bright);
+      box-shadow: 0 0 0 3px rgba(214, 31, 44, 0.18);
+    }
+    textarea { resize: vertical; min-height: 76px; }
+
+    /* Grids */
+    .grid { display: grid; gap: 14px; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 900px) {
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    /* Badges & Chips */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.15px;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--green-soft); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+    .badge-warn { background: var(--amber-soft); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+    .badge-danger { background: var(--red-soft); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+    .badge-neutral { background: var(--elev); color: var(--text-muted); border: 1px solid var(--border); }
+    .badge-diy { background: var(--tango-soft); color: #ff6b75; border: 1px solid rgba(214,31,44,0.4); }
+    .badge-workshop { background: var(--blue-soft); color: #60a5fa; border: 1px solid rgba(59,130,246,0.35); }
+
+    .chips-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { border-color: var(--border-strong); color: var(--text); }
+    .chip.selected {
+      background: var(--tango-soft);
+      border-color: var(--tango-bright);
+      color: #fff;
+    }
+    .chip-static {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--elev);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    /* Banners */
+    .banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      border: 1px solid;
+    }
+    .banner-warn {
+      background: linear-gradient(90deg, rgba(245,158,11,0.16), rgba(245,158,11,0.06));
+      border-color: rgba(245,158,11,0.45);
+    }
+    .banner-danger {
+      background: linear-gradient(90deg, rgba(214,31,44,0.22), rgba(214,31,44,0.08));
+      border-color: rgba(255,42,56,0.55);
+    }
+
+    /* ==================== VEHICLE HERO ==================== */
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(145deg, #171b24 0%, #111319 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--tango), var(--tango-bright), transparent);
+    }
+    .hero-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1 1 300px;
+    }
+    .hero-photo {
+      width: 96px;
+      height: 70px;
+      border-radius: 10px;
+      background: #0c0d10;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      position: relative;
+    }
+    .hero-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .hero-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .hero-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .odo-box {
+      background: #0c0d10;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .odo-val {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #fff;
+    }
+    .ampel-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* ==================== INTERVAL CARDS ==================== */
+    .interval-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.16s ease;
+    }
+    .interval-card.status-danger { border-color: rgba(239, 68, 68, 0.55); }
+    .interval-card.status-warn { border-color: rgba(245, 158, 11, 0.45); }
+    .interval-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .gauge-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .gauge-svg { width: 64px; height: 64px; flex-shrink: 0; }
+    .progress-bar-bg {
+      height: 8px;
+      background: #0c0d10;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.35s ease;
+    }
+    .cheatsheet-box {
+      background: var(--bg-subtle);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      display: none;
+    }
+    .cheatsheet-box.open { display: block; }
+    .cheatsheet-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    @media (min-width: 500px) {
+      .cheatsheet-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .interval-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid rgba(42, 49, 64, 0.65);
+    }
+
+    /* ==================== HISTORY CARDS ==================== */
+    .entry-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .entry-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .parts-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 8px;
+    }
+    .parts-table th, .parts-table td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .parts-table th { color: var(--text-muted); font-weight: 600; background: var(--bg-subtle); }
+    .att-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .att-thumb {
+      width: 72px;
+      height: 72px;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      position: relative;
+      background: #0c0d10;
+    }
+    .att-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .att-pdf {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: var(--elev);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .att-pdf:hover { border-color: var(--tango-bright); }
+
+    /* ==================== TIRE TRACKER ==================== */
+    .car-diagram {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 10px;
+    }
+    .wheel-col { display: flex; flex-direction: column; gap: 18px; }
+    .wheel-pill {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+    .wheel-pill:hover { transform: scale(1.03); }
+    .wheel-pill.tread-ok { border-color: var(--green); }
+    .wheel-pill.tread-warn { border-color: var(--amber); }
+    .wheel-pill.tread-bad { border-color: var(--red); }
+    .wheel-pos { font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+    .wheel-mm { font-family: var(--mono); font-size: 17px; font-weight: 800; }
+
+    /* ==================== MODALS & LIGHTBOX ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(5, 6, 9, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .modal-sm { max-width: 440px; }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-title { font-size: 16px; font-weight: 800; margin: 0; }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--bg-subtle);
+      transition: all 0.16s ease;
+    }
+    .dropzone.dragover, .dropzone:hover {
+      border-color: var(--tango-bright);
+      background: var(--tango-soft);
+    }
+
+    .toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .toggle-opt {
+      padding: 12px;
+      border-radius: 11px;
+      border: 2px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .toggle-opt.active-diy {
+      border-color: var(--tango-bright);
+      background: var(--tango-soft);
+      color: #fff;
+    }
+    .toggle-opt.active-workshop {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: #fff;
+    }
+
+    /* Toasts */
+    #toast-wrap {
+      position: fixed;
+      bottom: calc(var(--bottom-h) + 14px);
+      right: 14px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+    @media (min-width: 860px) {
+      #toast-wrap { bottom: 20px; right: 20px; }
+    }
+    .toast {
+      background: var(--elev);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--tango-bright);
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      animation: fadeIn 0.2s ease;
+    }
+    .toast.ok { border-left-color: var(--green); }
+    .toast.err { border-left-color: var(--red); }
+
+    /* ==================== PRINT VIEW (DIGITALES SCHECKHEFT) ==================== */
+    #print-sheet { display: none; }
+    @media print {
+      body, html { background: #fff !important; color: #111 !important; font-size: 11pt !important; }
+      #app, .modal-backdrop, #toast-wrap { display: none !important; }
+      #print-sheet { display: block !important; padding: 0; }
+      .print-header {
+        border-bottom: 3px solid #d61f2c;
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+        font-size: 9.5pt;
+      }
+      .print-table th, .print-table td {
+        border: 1px solid #cbd5e1;
+        padding: 7px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .print-table th { background: #f1f5f9 !important; font-weight: 700; }
+      .print-avoid { break-inside: avoid; page-break-inside: avoid; }
+      @page { margin: 14mm; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== TOPBAR ==================== -->
+    <header class="topbar">
+      <div class="topbar-accent"></div>
+      <div class="container topbar-inner">
+        <div class="brand">
+          <div class="s4-badge">S4</div>
+          <div class="brand-text">
+            <div class="brand-title">S4 Cockpit</div>
+            <div class="brand-sub">
+              <span id="header-veh-sub">Wartung & Intervalle</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desktop 5-Tab Navigation -->
+        <nav class="desktop-nav" aria-label="Hauptnavigation">
+          <button class="nav-tab active" data-tab="cockpit" onclick="switchTab('cockpit')">
+            <span class="ico" data-ico="gauge"></span> Cockpit
+            <span id="desk-badge-cockpit" class="nav-badge" style="display:none">0</span>
+          </button>
+          <button class="nav-tab" data-tab="history" onclick="switchTab('history')">
+            <span class="ico" data-ico="book"></span> Historie
+          </button>
+          <button class="nav-tab" data-tab="tires" onclick="switchTab('tires')">
+            <span class="ico" data-ico="wheel"></span> Reifen
+            <span id="desk-badge-tires" class="nav-badge" style="display:none">!</span>
+          </button>
+          <button class="nav-tab" data-tab="stats" onclick="switchTab('stats')">
+            <span class="ico" data-ico="chart"></span> Statistik
+          </button>
+          <button class="nav-tab" data-tab="settings" onclick="switchTab('settings')">
+            <span class="ico" data-ico="shield"></span> Backup & App
+          </button>
+        </nav>
+
+        <!-- Header Actions: Fahrzeug-Umschalter + Garage-Modus -->
+        <div class="header-actions">
+          <div class="veh-select-wrap">
+            <select id="vehicle-switcher" class="veh-select" onchange="switchVehicle(this.value)" title="Fahrzeug wechseln"></select>
+            <button class="btn btn-ghost btn-icon btn-sm" onclick="openVehicleModal()" title="Fahrzeug bearbeiten">
+              <span class="ico" data-ico="edit"></span>
+            </button>
+            <button class="btn btn-ghost btn-icon btn-sm" onclick="openVehicleModal(true)" title="Neues Fahrzeug hinzufügen">
+              <span class="ico" data-ico="plus"></span>
+            </button>
+          </div>
+
+          <button id="garage-toggle-btn" class="btn btn-sm" onclick="toggleGarageMode()" title="Garage-Modus (große Buttons & hoher Kontrast)">
+            <span class="ico" data-ico="wrench"></span>
+            <span class="hide-xs">Garage</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="container">
+      <!-- Backup Reminder Banner -->
+      <div id="backup-banner" class="banner banner-warn" style="display:none">
+        <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:220px;">
+          <span class="ico" data-ico="alert" style="color:var(--amber)"></span>
+          <div>
+            <strong style="font-size:13.5px;">Datensicherung empfohlen</strong>
+            <div id="backup-banner-text" class="muted" style="font-size:12px;">Noch kein Backup erstellt oder älter als 30 Tage.</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary btn-sm" onclick="exportFullBackup()">Jetzt Backup erstellen</button>
+          <button class="btn btn-ghost btn-sm" onclick="dismissBackupBanner()">Später</button>
+        </div>
+      </div>
+
+      <!-- 50-km Radschrauben-Nachziehen Banner (global sichtbar in Cockpit & Reifen) -->
+      <div id="retorque-banner" class="banner banner-danger" style="display:none">
+        <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:220px;">
+          <span class="ico" data-ico="wheel" style="color:var(--tango-bright)"></span>
+          <div>
+            <strong style="font-size:14px;">Radschrauben nachziehen (50-km-Kontrolle)!</strong>
+            <div id="retorque-banner-text" style="font-size:12.5px;color:#fecaca;"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-green btn-sm" onclick="completeRetorque(true)">Nachgezogen ✓ (+ Eintrag)</button>
+          <button class="btn btn-sm" onclick="completeRetorque(false)">Nur abhaken</button>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 1: INTERVALL-COCKPIT ==================== -->
+      <section id="tab-cockpit" class="tab-panel active">
+        <!-- Kompakter Fahrzeug-Kopf -->
+        <div id="vehicle-hero" class="hero-card"></div>
+
+        <!-- Intervall-Toolbar -->
+        <div class="section-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h2 class="section-title">Intervall-Cockpit</h2>
+            <select id="int-filter" style="width:auto;padding:6px 10px;font-size:13px;" onchange="renderCockpit()">
+              <option value="all">Alle Intervalle</option>
+              <option value="critical">Nur Kritisch / Bald fällig</option>
+              <option value="ok">Nur OK</option>
+            </select>
+            <select id="int-sort" style="width:auto;padding:6px 10px;font-size:13px;" onchange="renderCockpit()">
+              <option value="urgency">Nach Dringlichkeit</option>
+              <option value="name">Alphabetisch</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="openIntervalModal()">
+            <span class="ico" data-ico="plus"></span> Eigenes Intervall
+          </button>
+        </div>
+
+        <!-- Intervall-Karten Grid -->
+        <div id="intervals-grid" class="grid grid-3"></div>
+      </section>
+
+      <!-- ==================== TAB 2: WARTUNGSHISTORIE ==================== -->
+      <section id="tab-history" class="tab-panel">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Wartungshistorie</h2>
+            <div class="muted" style="font-size:12.5px;">Dein digitaler Hefter für Eigenleistungen, Werkstatt-Rechnungen & Fotos</div>
+          </div>
+          <button class="btn btn-primary" onclick="openEntryModal()">
+            <span class="ico" data-ico="plus"></span> Neuer Eintrag
+          </button>
+        </div>
+
+        <!-- Filterleiste -->
+        <div class="card" style="margin-bottom:14px;">
+          <div class="grid grid-4" style="gap:10px;">
+            <div class="field" style="grid-column: span 2;">
+              <input type="text" id="hist-search" placeholder="Suche nach Titel, Teilenummer, Werkstatt, Notizen..." oninput="renderHistory()" />
+            </div>
+            <div class="field">
+              <select id="hist-type" onchange="renderHistory()">
+                <option value="all">Alle Arten</option>
+                <option value="diy">Nur Eigenleistung</option>
+                <option value="workshop">Nur Werkstatt</option>
+              </select>
+            </div>
+            <div class="field">
+              <select id="hist-year" onchange="renderHistory()">
+                <option value="all">Alle Jahre</option>
+              </select>
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <select id="hist-cat" onchange="onHistCatChange()">
+                <option value="all">Alle Oberkategorien</option>
+              </select>
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <select id="hist-subcat" onchange="renderHistory()">
+                <option value="all">Alle Unterkategorien</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Eintragsliste -->
+        <div id="history-list"></div>
+      </section>
+
+      <!-- ==================== TAB 3: REIFEN- & SAISON-TRACKER ==================== -->
+      <section id="tab-tires" class="tab-panel">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Reifen- & Saison-Tracker</h2>
+            <div class="muted" style="font-size:12.5px;">Profiltiefen, DOT-Alter, Reifendruck, Drehmoment & 50-km-Kontrolle</div>
+          </div>
+          <button class="btn btn-primary" onclick="openTireModal()">
+            <span class="ico" data-ico="plus"></span> Radsatz hinzufügen
+          </button>
+        </div>
+        <div id="tires-grid" class="grid grid-2"></div>
+      </section>
+
+      <!-- ==================== TAB 4: STATISTIK ==================== -->
+      <section id="tab-stats" class="tab-panel">
+        <div class="section-head">
+          <h2 class="section-title">Schrauber- & Kosten-Statistik</h2>
+          <select id="stats-year" style="width:auto;min-width:140px;" onchange="renderStats()">
+            <option value="all">Gesamtzeitraum</option>
+          </select>
+        </div>
+        <div id="stats-kpis" class="grid grid-4" style="margin-bottom:14px;"></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3 style="margin:0 0 12px;font-size:15px;">Kostenverlauf</h3>
+            <div id="chart-timeline"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 12px;font-size:15px;">Eigenleistung vs. Werkstatt</h3>
+            <div id="chart-split"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:14px;">
+          <h3 style="margin:0 0 12px;font-size:15px;">Kosten nach Oberkategorie</h3>
+          <div id="chart-categories"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: BACKUP, DRUCK, KATEGORIEN & PWA ==================== -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="grid grid-2">
+          <!-- Backup & Sync -->
+          <div class="card">
+            <h3 style="margin:0 0 6px;font-size:16px;">Backup & Gerätesync (PC ↔ Handy)</h3>
+            <p class="muted" style="font-size:12.5px;margin:0 0 14px;">
+              Alle Daten, Fotos und PDF-Rechnungen liegen 100 % lokal in deiner Browser-Datenbank (IndexedDB).
+            </p>
+            <div id="storage-info" class="card-elev" style="margin-bottom:14px;font-size:13px;"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button class="btn btn-primary" onclick="exportFullBackup()">
+                <span class="ico" data-ico="download"></span> Komplettes Backup (.json)
+              </button>
+              <label class="btn" style="cursor:pointer;">
+                <span class="ico" data-ico="upload"></span> Backup wiederherstellen
+                <input type="file" id="backup-import-input" accept=".json,application/json" style="display:none" onchange="handleBackupImport(event)" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Digitales Scheckheft drucken -->
+          <div class="card">
+            <h3 style="margin:0 0 6px;font-size:16px;">Digitales Scheckheft (Druck / PDF)</h3>
+            <p class="muted" style="font-size:12.5px;margin:0 0 14px;">
+              Erstellt eine saubere, helle Scheckheft-Übersicht im Autohaus-Stil für das aktuelle Fahrzeug – ideal für den Ordner oder beim Wiederverkauf.
+            </p>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:14px;cursor:pointer;">
+              <input type="checkbox" id="print-include-costs" checked style="width:18px;height:18px;accent-color:var(--tango);" />
+              <span>Kosten & Gesamtsumme im Scheckheft anzeigen</span>
+            </label>
+            <button class="btn btn-primary" onclick="printServiceBook()">
+              <span class="ico" data-ico="print"></span> Scheckheft drucken / als PDF speichern
+            </button>
+          </div>
+        </div>
+
+        <!-- Kategorien-Manager -->
+        <div class="card" style="margin-top:14px;">
+          <div class="section-head" style="margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;font-size:16px;">Kategorien-Manager (Ober- & Unterkategorien)</h3>
+              <div class="muted" style="font-size:12px;">Eigene Kategorien hinzufügen, umbenennen oder Unterkategorien anpassen.</div>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="openAddParentCatModal()">
+              <span class="ico" data-ico="plus"></span> Neue Oberkategorie
+            </button>
+          </div>
+          <div id="cat-manager-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <!-- PWA / App-Installation -->
+        <div class="card" style="margin-top:14px;">
+          <h3 style="margin:0 0 6px;font-size:16px;">Als echte App auf Handy & PC nutzen (PWA)</h3>
+          <p class="muted" style="font-size:12.5px;margin:0 0 12px;">
+            Diese Datei enthält bereits ein dynamisches App-Manifest & Tangorot-S4-Icon. Für die echte Vollbild-App-Installation („Zum Startbildschirm hinzufügen“ mit Offline-Cache) auf Android, iOS & PC:
+          </p>
+          <ol style="margin:0 0 14px;padding-left:20px;font-size:13px;color:var(--text-muted);display:flex;flex-direction:column;gap:5px;">
+            <li>Lade unten <strong>manifest.json</strong> und <strong>sw.js</strong> herunter und lege beide zusammen mit dieser HTML-Datei (umbenannt in <code>index.html</code>) in einen Ordner.</li>
+            <li>Ziehe den Ordner kostenlos auf <strong>Netlify Drop</strong> (app.netlify.com/drop) oder <strong>GitHub Pages</strong>.</li>
+            <li>Öffne den Link am Handy (Chrome/Safari) → <strong>„App installieren“ / „Zum Home-Bildschirm“</strong>. Deine Daten bleiben dabei trotzdem zu 100 % privat & lokal auf deinem Gerät!</li>
+          </ol>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-sm" onclick="downloadPwaManifest()">
+              <span class="ico" data-ico="download"></span> manifest.json herunterladen
+            </button>
+            <button class="btn btn-sm" onclick="downloadPwaSw()">
+              <span class="ico" data-ico="download"></span> sw.js (Offline-Worker) herunterladen
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+    <nav class="bottom-nav" aria-label="Mobile Navigation">
+      <button class="bnav-btn active" data-tab="cockpit" onclick="switchTab('cockpit')">
+        <span class="ico" data-ico="gauge"></span>
+        <span>Cockpit</span>
+        <span id="mob-badge-cockpit" class="bnav-badge" style="display:none">0</span>
+      </button>
+      <button class="bnav-btn" data-tab="history" onclick="switchTab('history')">
+        <span class="ico" data-ico="book"></span>
+        <span>Historie</span>
+      </button>
+      <button class="bnav-btn" data-tab="tires" onclick="switchTab('tires')">
+        <span class="ico" data-ico="wheel"></span>
+        <span>Reifen</span>
+        <span id="mob-badge-tires" class="bnav-badge" style="display:none">!</span>
+      </button>
+      <button class="bnav-btn" data-tab="stats" onclick="switchTab('stats')">
+        <span class="ico" data-ico="chart"></span>
+        <span>Statistik</span>
+      </button>
+      <button class="bnav-btn" data-tab="settings" onclick="switchTab('settings')">
+        <span class="ico" data-ico="shield"></span>
+        <span>Backup</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. KM-STAND SCHNELL-UPDATE -->
+  <div id="modal-km" class="modal-backdrop">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title">Kilometerstand aktualisieren</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeModal('modal-km')"><span class="ico" data-ico="x"></span></button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Aktueller Kilometerstand (km)</label>
+          <input type="number" id="km-input" min="0" class="mono" style="font-size:20px;font-weight:800;" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" onclick="bumpKmInput(100)">+ 100 km</button>
+          <button type="button" class="btn btn-sm" onclick="bumpKmInput(500)">+ 500 km</button>
+          <button type="button" class="btn btn-sm" onclick="bumpKmInput(1000)">+ 1.000 km</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeModal('modal-km')">Abbrechen</button>
+        <button class="btn btn-primary" onclick="saveQuickKm()">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. FAHRZEUG MODAL -->
+  <div id="modal-vehicle" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="veh-modal-title" class="modal-title">Fahrzeug bearbeiten</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeModal('modal-vehicle')"><span class="ico" data-ico="x"></span></button>
+      </div>
+      <form id="veh-form" class="modal-body" onsubmit="saveVehicleForm(event)">
+        <input type="hidden" id="vf-id" />
+        <div class="grid grid-2" style="gap:10px;">
+          <div class="field"><label>Modell *</label><input type="text" id="vf-model" required /></div>
+          <div class="field"><label>Motor *</label><input type="text" id="vf-engine" required /></div>
+          <div class="field"><label>Farbe</label><input type="text" id="vf-color" /></div>
+          <div class="field"><label>Baujahr</label><input type="text" id="vf-year" /></div>
+          <div class="field"><label>HSN</label><input type="text" id="vf-hsn" class="mono" /></div>
+          <div class="field"><label>TSN</label><input type="text" id="vf-tsn" class="mono" /></div>
+          <div class="field"><label>Aktueller km-Stand</label><input type="number" id="vf-km" min="0" class="mono" /></div>
+          <div class="field"><label>Jährliche Fahrleistung (Prognose-Fallback)</label><input type="number" id="vf-annual" min="1000" step="500" class="mono" /></div>
+          <div class="field"><label>FIN (Fahrgestellnummer)</label><input type="text" id="vf-vin" class="mono" /></div>
+          <div class="field"><label>Kennzeichen</label><input type="text" id="vf-plate" class="mono" /></div>
+          <div class="field"><label>Nächste HU / AU</label><input type="date" id="vf-hu" /></div>
+          <div class="field">
+            <label>Fahrzeugfoto</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <label class="btn btn-sm" style="cursor:pointer;">Foto wählen <input type="file" accept="image/*" style="display:none" onchange="handleVehPhotoUpload(event)" /></label>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearVehPhoto()">Entfernen</button>
+            </div>
+          </div>
+        </div>
+      </form>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button id="vf-delete-btn" type="button" class="btn btn-danger btn-sm" onclick="deleteCurrentVehicle()">Fahrzeug löschen</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('modal-vehicle')">Abbrechen</button>
+          <button type="submit" form="veh-form" class="btn btn-primary">Speichern</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. INTERVALL MODAL -->
+  <div id="modal-interval" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="int-modal-title" class="modal-title">Intervall bearbeiten</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeModal('modal-interval')"><span class="ico" data-ico="x"></span></button>
+      </div>
+      <form id="int-form" class="modal-body" onsubmit="saveIntervalForm(event)">
+        <input type="hidden" id="if-id" />
+        <div class="grid grid-2" style="gap:10px;">
+          <div class="field"><label>Intervall-Name *</label><input type="text" id="if-name" required /></div>
+          <div class="field"><label>Verknüpfte Unterkategorie *</label><select id="if-subcat" required></select></div>
+          <div class="field"><label>Intervall in km (0 = nur Zeit)</label><input type="number" id="if-km" min="0" class="mono" /></div>
+          <div class="field"><label>Intervall in Monaten (0 = nur km)</label><input type="number" id="if-months" min="0" class="mono" /></div>
+          <div class="field"><label>Manueller letzter Stand (km, optional)</label><input type="number" id="if-lastkm" min="0" class="mono" placeholder="Auto aus Historie" /></div>
+          <div class="field"><label>Manuelles letztes Datum (optional)</label><input type="date" id="if-lastdate" /></div>
+        </div>
+        <div style="border-top:1px solid var(--border);padding-top:10px;">
+          <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Teile-, Füllmengen- & Drehmoment-Spickzettel</div>
+          <div class="grid grid-2" style="gap:10px;">
+            <div class="field"><label>Spezifikation / Füllmenge</label><input type="text" id="if-spec" placeholder="z. B. 5W-30 VW 504 00, ca. 7,3 L" /></div>
+            <div class="field"><label>Bevorzugte Teilenummern</label><input type="text" id="if-parts" placeholder="z. B. HU 7049 z, N 908 132 02" /></div>
+            <div class="field"><label>Werkzeuggrößen</label><input type="text" id="if-tools" placeholder="z. B. Torx T25, 32er Nuss" /></div>
+            <div class="field"><label>Anzugsdrehmomente</label><input type="text" id="if-torque" placeholder="z. B. Ablassschraube 30 Nm, Deckel 25 Nm" /></div>
+          </div>
+        </div>
+      </form>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button id="if-delete-btn" type="button" class="btn btn-danger btn-sm" onclick="deleteIntervalFromModal()">Löschen</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('modal-interval')">Abbrechen</button>
+          <button type="submit" form="int-form" class="btn btn-primary">Speichern</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. EINTRAG MODAL -->
+  <div id="modal-entry" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="entry-modal-title" class="modal-title">Neuer Wartungseintrag</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeModal('modal-entry')"><span class="ico" data-ico="x"></span></button>
+      </div>
+      <form id="entry-form" class="modal-body" onsubmit="saveEntryForm(event)">
+        <input type="hidden" id="ef-id" />
+
+        <!-- Eigenleistung vs Werkstatt -->
+        <div class="toggle-group">
+          <button type="button" id="ef-type-diy" class="toggle-opt active-diy" onclick="setEntryType('diy')">
+            <span class="ico" data-ico="wrench"></span> Eigenleistung
+          </button>
+          <button type="button" id="ef-type-workshop" class="toggle-opt" onclick="setEntryType('workshop')">
+            <span class="ico" data-ico="building"></span> Werkstatt
+          </button>
+        </div>
+
+        <div id="ef-workshop-wrap" class="field" style="display:none;">
+          <label>Werkstatt / Autohaus</label>
+          <input type="text" id="ef-workshop" placeholder="z. B. Audi Zentrum, Freie Werkstatt..." />
+        </div>
+
+        <div class="grid grid-3" style="gap:10px;">
+          <div class="field"><label>Datum *</label><input type="date" id="ef-date" required /></div>
+          <div class="field"><label>Kilometerstand *</label><input type="number" id="ef-km" min="0" required class="mono" /></div>
+          <div class="field"><label>Kosten (€)</label><input type="number" id="ef-cost" min="0" step="0.01" class="mono" placeholder="0.00" /></div>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-muted);cursor:pointer;">
+          <input type="checkbox" id="ef-sync-km" checked style="width:16px;height:16px;accent-color:var(--tango);" />
+          <span>Fahrzeug-Kilometerstand automatisch aktualisieren, falls dieser höher ist</span>
+        </label>
+
+        <!-- Hierarchische Kategorie -->
+        <div class="field">
+          <label>Oberkategorie *</label>
+          <select id="ef-parent-cat" required onchange="renderEntrySubcatChips(true)"></select>
+        </div>
+        <div class="field">
+          <label>Unterkategorien (einzeln oder mehrfach anklicken) *</label>
+          <div id="ef-subcat-chips" class="chips-wrap"></div>
+        </div>
+
+        <div class="field">
+          <label>Titel / Kurzbeschreibung *</label>
+          <input type="text" id="ef-title" required placeholder="z. B. Ölwechsel 5W-30 + Ölfilter" />
+        </div>
+
+        <!-- Verbaute Teile -->
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <label style="font-size:12px;font-weight:600;color:var(--text-muted);">Verbaute Teile & Teilenummern</label>
+            <button type="button" class="btn btn-sm" onclick="addPartRow()">+ Teil hinzufügen</button>
+          </div>
+          <div id="ef-parts-wrap" style="display:flex;flex-direction:column;gap:7px;"></div>
+        </div>
+
+        <div class="field">
+          <label>Notizen</label>
+          <textarea id="ef-notes" placeholder="Ölsorte, Drehmomente, Auffälligkeiten..."></textarea>
+        </div>
+
+        <!-- Dateien / Belege -->
+        <div>
+          <label style="font-size:12px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">Rechnungen & Fotos (JPG, PNG, WebP, PDF)</label>
+          <div id="ef-dropzone" class="dropzone" onclick="document.getElementById('ef-file-input').click()">
+            <div style="font-weight:700;font-size:13.5px;">Dateien hier ablegen oder klicken / Foto aufnehmen</div>
+            <div class="muted" style="font-size:11.5px;margin-top:3px;">Wird lokal in IndexedDB gespeichert (Bilder automatisch optimiert)</div>
+            <input type="file" id="ef-file-input" multiple accept="image/*,application/pdf" style="display:none" onchange="handleEntryFiles(event)" />
+          </div>
+          <div id="ef-att-preview" class="att-grid"></div>
+        </div>
+      </form>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('modal-entry')">Abbrechen</button>
+        <button type="submit" form="entry-form" class="btn btn-primary">Eintrag speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. REIFENSATZ MODAL -->
+  <div id="modal-tire" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="tire-modal-title" class="modal-title">Radsatz bearbeiten</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeModal('modal-tire')"><span class="ico" data-ico="x"></span></button>
+      </div>
+      <form id="tire-form" class="modal-body" onsubmit="saveTireForm(event)">
+        <input type="hidden" id="tf-id" />
+        <div class="grid grid-2" style="gap:10px;">
+          <div class="field"><label>Bezeichnung *</label><input type="text" id="tf-name" required placeholder="z. B. Sommerradsatz" /></div>
+          <div class="field">
+            <label>Saison-Typ</label>
+            <select id="tf-season">
+              <option value="summer">Sommer</option>
+              <option value="winter">Winter</option>
+              <option value="allseason">Ganzjahr</option>
+            </select>
+          </div>
+          <div class="field"><label>Dimension</label><input type="text" id="tf-size" placeholder="z. B. 245/35 R19" /></div>
+          <div class="field"><label>Marke / Modell</label><input type="text" id="tf-brand" placeholder="z. B. Michelin Pilot Sport 4S" /></div>
+          <div class="field"><label>DOT (4-stellig, z. B. 1423)</label><input type="text" id="tf-dot" maxlength="4" class="mono" placeholder="WWJJ" /></div>
+          <div class="field"><label>Einlagerungsort</label><input type="text" id="tf-storage" placeholder="z. B. Garage / Felgenbaum" /></div>
+          <div class="field"><label>Soll-Luftdruck VA / HA (bar)</label><input type="text" id="tf-pressure" placeholder="z. B. 2,7 / 2,5 bar" /></div>
+          <div class="field"><label>Drehmoment Radschrauben</label><input type="text" id="tf-torque" placeholder="z. B. 120 Nm" /></div>
+        </div>
+        <div style="border-top:1px solid var(--border);padding-top:10px;">
+          <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Profiltiefen (mm)</div>
+          <div class="grid grid-4" style="gap:8px;">
+            <div class="field"><label>VL (mm)</label><input type="number" id="tf-vl" step="0.1" min="0" max="12" class="mono" /></div>
+            <div class="field"><label>VR (mm)</label><input type="number" id="tf-vr" step="0.1" min="0" max="12" class="mono" /></div>
+            <div class="field"><label>HL (mm)</label><input type="number" id="tf-hl" step="0.1" min="0" max="12" class="mono" /></div>
+            <div class="field"><label>HR (mm)</label><input type="number" id="tf-hr" step="0.1" min="0" max="12" class="mono" /></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Bisher gelaufene km auf diesem Satz</label>
+          <input type="number" id="tf-km" min="0" class="mono" />
+        </div>
+      </form>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button id="tf-delete-btn" type="button" class="btn btn-danger btn-sm" onclick="deleteTireFromModal()">Löschen</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('modal-tire')">Abbrechen</button>
+          <button type="submit" form="tire-form" class="btn btn-primary">Speichern</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. RADSATZ MONTIEREN MODAL -->
+  <div id="modal-mount" class="modal-backdrop">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title">Radsatz montieren</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeModal('modal-mount')"><span class="ico" data-ico="x"></span></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mount-tire-id" />
+        <p id="mount-desc" style="margin:0;font-size:13.5px;"></p>
+        <div class="field">
+          <label>Aktueller Kilometerstand bei Montage (km)</label>
+          <input type="number" id="mount-km" min="0" class="mono" />
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+          <input type="checkbox" id="mount-log-entry" checked style="width:16px;height:16px;accent-color:var(--tango);" />
+          <span>Wechsel direkt in der Wartungshistorie eintragen</span>
+        </label>
+        <div class="muted" style="font-size:12px;">Der 50-km Radschrauben-Nachzieh-Timer wird automatisch gestartet.</div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeModal('modal-mount')">Abbrechen</button>
+        <button class="btn btn-primary" onclick="confirmMountTire()">Jetzt montieren</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. LIGHTBOX (BILDER) -->
+  <div id="modal-lightbox" class="modal-backdrop" onclick="if(event.target===this)closeModal('modal-lightbox')">
+    <div style="max-width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:10px;align-items:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:10px;">
+        <span id="lb-title" style="font-weight:700;font-size:14px;color:#fff;"></span>
+        <div style="display:flex;gap:8px;">
+          <a id="lb-download" class="btn btn-sm btn-primary" download>Download</a>
+          <button class="btn btn-sm" onclick="closeModal('modal-lightbox')">Schließen</button>
+        </div>
+      </div>
+      <img id="lb-img" src="" alt="" style="max-width:92vw;max-height:80vh;border-radius:10px;border:1px solid var(--border-strong);" />
+    </div>
+  </div>
+
+  <!-- 8. CUSTOM CONFIRM / PROMPT MODAL -->
+  <div id="modal-confirm" class="modal-backdrop">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="cf-title" class="modal-title">Bestätigen</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeModal('modal-confirm')"><span class="ico" data-ico="x"></span></button>
+      </div>
+      <div class="modal-body">
+        <p id="cf-msg" style="margin:0;font-size:13.5px;color:var(--text-muted);"></p>
+        <div id="cf-input-wrap" class="field" style="display:none;">
+          <input type="text" id="cf-input" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeModal('modal-confirm')">Abbrechen</button>
+        <button id="cf-ok" class="btn btn-primary">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toast-wrap"></div>
+
+  <!-- PRINT SHEET -->
+  <div id="print-sheet"></div>
+
+  <script>
+    /* =========================================================================
+       1. INLINE SVG ICONS (100% OFFLINE)
+    ========================================================================= */
+    const ICONS = {
+      gauge: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>',
+      book: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+      wheel: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>',
+      chart: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>',
+      shield: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+      wrench: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+      building: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg>',
+      plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+      edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+      trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+      x: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+      download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+      upload: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+      print: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+      calendar: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+      check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+      alert: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      file: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+      chevron: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>'
+    };
+
+    function hydrateIcons(root = document) {
+      root.querySelectorAll('.ico[data-ico]').forEach(el => {
+        el.innerHTML = ICONS[el.dataset.ico] || '';
+      });
+    }
+
+    /* =========================================================================
+       2. STANDARDDATEN (AUDI S4 B9 AVANT, 12 KATEGORIEN, 14 INTERVALLE, REIFEN)
+    ========================================================================= */
+    const DEFAULT_CATEGORIES = [
+      { id: 'cat-oil', name: 'Ölwechsel', subs: ['Motoröl', 'Ölfilter'] },
+      { id: 'cat-filter', name: 'Filter', subs: ['Luftfilter', 'Innenraum-/Pollenfilter', 'Kraftstofffilter'] },
+      { id: 'cat-ign', name: 'Zündung', subs: ['Zündkerzen', 'Zündspulen'] },
+      { id: 'cat-brake', name: 'Bremsen', subs: ['Beläge VA', 'Scheiben VA', 'Beläge HA', 'Scheiben HA', 'Bremsflüssigkeit', 'Bremssättel / Leitungen'] },
+      { id: 'cat-drive', name: 'Getriebe / Antrieb', subs: ['Getriebeöl', 'Getriebeölfilter', 'Differenzialöl', 'Antriebsteile'] },
+      { id: 'cat-repair', name: 'Reparatur / Dichtungen', subs: ['Motordichtungen', 'Kühlsystem / Schläuche', 'Riemen / Spanner', 'Fahrwerk / Lager', 'Abgasanlage', 'Sonstige Mechanik'] },
+      { id: 'cat-elec', name: 'Elektrik / Sensorik', subs: ['Sensoren', 'Batterie', 'Beleuchtung', 'Steuergeräte / Kabel'] },
+      { id: 'cat-mod', name: 'Umbau / Nachrüstung', subs: ['Leistung / Hardware', 'Fahrwerk / Tieferlegung', 'Optik / Interieur', 'Codierung / Software'] },
+      { id: 'cat-tire', name: 'Räder / Reifen', subs: ['Sommer-/Winterwechsel', 'Neue Reifen', 'Auswuchten / Vermessung', 'Radschrauben nachziehen'] },
+      { id: 'cat-hu', name: 'HU / AU & Dokumente', subs: ['HU / AU', 'Eintragung / Abnahme', 'Gutachten'] },
+      { id: 'cat-care', name: 'Pflege / Aufbereitung', subs: ['Politur / Versiegelung', 'Innenraum', 'Unterboden / Hohlraum', 'Wischerblätter'] },
+      { id: 'cat-other', name: 'Sonstiges', subs: ['Kontrolle / Check', 'Zubehör', 'Sonstiges'] }
+    ];
+
+    function createDefaultIntervals(vehicleId) {
+      return [
+        { id: uid('int'), vehicleId, name: 'Motoröl & Ölfilter', subcat: 'Motoröl', intervalKm: 15000, intervalMonths: 12, lastKm: null, lastDate: '', cheat: { spec: 'VW 504 00 / 508 00 (5W-30 / 0W-20), ca. 7,3 L', parts: 'Ölfilter z. B. MANN HU 7049 z, Ablassschraube', tools: '32er Nuss (Deckel), Torx T25/T45', torque: 'Ablassschraube 30 Nm, Filterdeckel 25 Nm' } },
+        { id: uid('int'), vehicleId, name: 'Luftfilter', subcat: 'Luftfilter', intervalKm: 30000, intervalMonths: 24, lastKm: null, lastDate: '', cheat: { spec: 'Trockenfilter-Einsatz', parts: 'z. B. MANN C 17 013 / OEM', tools: 'Torx T25, Schlitzschraubendreher', torque: 'Handfest' } },
+        { id: uid('int'), vehicleId, name: 'Innenraum- / Pollenfilter', subcat: 'Innenraum-/Pollenfilter', intervalKm: 15000, intervalMonths: 12, lastKm: null, lastDate: '', cheat: { spec: 'Aktivkohle / Feinstaub', parts: 'z. B. MANN FP 31 003', tools: 'Werkzeuglos (Beifahrerfußraum)', torque: '–' } },
+        { id: uid('int'), vehicleId, name: 'Kraftstofffilter', subcat: 'Kraftstofffilter', intervalKm: 60000, intervalMonths: 48, lastKm: null, lastDate: '', cheat: { spec: 'In-Tank / Leitungsfilter prüfen', parts: 'OEM nach FIN', tools: 'Spezial-Lösewerkzeug', torque: '–' } },
+        { id: uid('int'), vehicleId, name: 'Zündkerzen', subcat: 'Zündkerzen', intervalKm: 60000, intervalMonths: 48, lastKm: null, lastDate: '', cheat: { spec: '6 Stück (3.0 TFSI CWGD)', parts: 'z. B. NGK / OEM 06M 905 606 F', tools: '16er Zündkerzennuss (dünnwandig), Verlängerung', torque: 'ca. 25–30 Nm (Herstellerangabe prüfen)' } },
+        { id: uid('int'), vehicleId, name: 'Zündspulen', subcat: 'Zündspulen', intervalKm: 120000, intervalMonths: 96, lastKm: null, lastDate: '', cheat: { spec: '6 Stück Stabzündspulen', parts: 'OEM / Beru / NGK', tools: '10er Nuss / Torx', torque: '9–10 Nm' } },
+        { id: uid('int'), vehicleId, name: 'Bremsflüssigkeit', subcat: 'Bremsflüssigkeit', intervalKm: 0, intervalMonths: 24, lastKm: null, lastDate: '', cheat: { spec: 'DOT 4 LV (Class 6), ca. 1,0 L', parts: 'ATE SL.6 / OEM B 000 750', tools: 'Entlüftergerät, 11er Bremsleitungsschlüssel', torque: 'Entlüfterventil ca. 10 Nm' } },
+        { id: uid('int'), vehicleId, name: 'Bremsen Vorderachse', subcat: 'Beläge VA', intervalKm: 60000, intervalMonths: 0, lastKm: null, lastDate: '', cheat: { spec: '6-Kolben Akebono Festsattel (350 mm)', parts: 'Beläge + Verschleißkontakt + Haltestifte', tools: 'Durchschlag, Drehmomentschlüssel', torque: 'Sattelschrauben nach Leitfaden' } },
+        { id: uid('int'), vehicleId, name: 'Bremsen Hinterachse', subcat: 'Beläge HA', intervalKm: 70000, intervalMonths: 0, lastKm: null, lastDate: '', cheat: { spec: 'EPB (Elektr. Parkbremse) – Servicestellung!', parts: 'Beläge + neue Führungsbolzen-Schrauben', tools: 'VCDS/OBDeleven für EPB, 13er/15er', torque: 'Sattelschrauben ca. 35 Nm' } },
+        { id: uid('int'), vehicleId, name: 'Getriebe- & Differenzialöl', subcat: 'Getriebeöl', intervalKm: 60000, intervalMonths: 60, lastKm: null, lastDate: '', cheat: { spec: 'ZF 8HP55 (Tiptronic) + Sportdiff falls verbaut', parts: 'ZF LifeguardFluid 8 + Ölwanne/Filter', tools: 'Inbus/Torx, Befüllpumpe, Diagnose-Temp.', torque: 'Ölwanne 10 Nm (über Kreuz)' } },
+        { id: uid('int'), vehicleId, name: 'Keilrippenriemen', subcat: 'Riemen / Spanner', intervalKm: 120000, intervalMonths: 72, lastKm: null, lastDate: '', cheat: { spec: 'Sichtprüfung auf Risse & Spannrolle', parts: 'ContiTech / Gates / OEM', tools: 'Ringschlüssel für Spanner', torque: '–' } },
+        { id: uid('int'), vehicleId, name: 'Klimaservice', subcat: 'Kontrolle / Check', intervalKm: 0, intervalMonths: 24, lastKm: null, lastDate: '', cheat: { spec: 'Kältemittel R1234yf + Desinfektion', parts: 'Klimaservice-Station', tools: 'Werkstatt', torque: '–' } },
+        { id: uid('int'), vehicleId, name: 'HU / AU (TÜV)', subcat: 'HU / AU', intervalKm: 0, intervalMonths: 24, lastKm: null, lastDate: '', cheat: { spec: 'Alle 24 Monate', parts: 'Fahrzeugschein & ggf. ABEs mitnehmen', tools: '–', torque: '–' } },
+        { id: uid('int'), vehicleId, name: 'Wischerblätter', subcat: 'Wischerblätter', intervalKm: 0, intervalMonths: 12, lastKm: null, lastDate: '', cheat: { spec: 'Vorne + Heckwischer Avant', parts: 'z. B. Bosch Aerotwin A 298 S + A 331 H', tools: 'Wischer-Servicestellung im MMI', torque: '–' } }
+      ];
+    }
+
+    function createDefaultTires(vehicleId) {
+      return [
+        { id: uid('tire'), vehicleId, name: 'Sommerradsatz', season: 'summer', mounted: true, mountedAtKm: 0, size: '245/35 R19', brand: 'Michelin Pilot Sport 4S', dot: '1423', pressure: '2,7 / 2,5 bar', torque: '120 Nm', storage: 'Am Fahrzeug', tread: { vl: 6.5, vr: 6.5, hl: 6.8, hr: 6.8 }, totalKm: 0 },
+        { id: uid('tire'), vehicleId, name: 'Winterradsatz', season: 'winter', mounted: false, mountedAtKm: 0, size: '245/40 R18', brand: 'Continental WinterContact TS 870 P', dot: '3822', pressure: '2,7 / 2,5 bar', torque: '120 Nm', storage: 'Garage / Felgenbaum', tread: { vl: 7.2, vr: 7.2, hl: 7.5, hr: 7.5 }, totalKm: 0 }
+      ];
+    }
+
+    function createDefaultState() {
+      const vehId = 'veh-s4-b9';
+      return {
+        version: 2,
+        activeVehicleId: vehId,
+        vehicles: [{
+          id: vehId,
+          model: 'Audi S4 B9 Avant',
+          engine: '3.0 TFSI',
+          color: 'Tangorot',
+          year: '2018',
+          hsn: '0588',
+          tsn: 'BHR',
+          mileage: 0,
+          annualKm: 15000,
+          vin: '',
+          plate: '',
+          huDate: '',
+          photoId: '',
+          retorque: null // { tireSetId, tireName, mountedKm, targetKm }
+        }],
+        entries: [],
+        intervals: createDefaultIntervals(vehId),
+        tireSets: createDefaultTires(vehId),
+        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+        settings: { garageMode: false },
+        lastBackupDate: null
+      };
+    }
+
+    /* =========================================================================
+       3. INDEXEDDB PERSISTENZ (S4CockpitDB_v2)
+    ========================================================================= */
+    let db = null;
+    let state = null;
+    let fileUrlCache = {};
+    let backupBannerDismissed = false;
+
+    function idbOpen() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('S4CockpitDB_v2', 1);
+        req.onupgradeneeded = e => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('appState')) d.createObjectStore('appState', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('files')) d.createObjectStore('files', { keyPath: 'id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    function idbGet(store, key) {
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readonly');
+        const r = tx.objectStore(store).get(key);
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+    }
+    function idbPut(store, val) {
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(val);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+    function idbDelete(store, key) {
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).delete(key);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+    function idbGetAll(store) {
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readonly');
+        const r = tx.objectStore(store).getAll();
+        r.onsuccess = () => res(r.result || []);
+        r.onerror = () => rej(r.error);
+      });
+    }
+    function idbClear(store) {
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).clear();
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+
+    async function saveState() {
+      await idbPut('appState', { id: 'main', data: state });
+    }
+
+    /* =========================================================================
+       4. HELPER FUNCTIONS
+    ========================================================================= */
+    function uid(prefix = 'id') {
+      return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+    }
+    function esc(s = '') {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function fmtKm(n) { return (parseInt(n, 10) || 0).toLocaleString('de-DE'); }
+    function fmtEur(n) { return (parseFloat(n) || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }); }
+    function fmtDate(iso) {
+      if (!iso) return '–';
+      const [y, m, d] = iso.split('-');
+      return d && m && y ? `${d}.${m}.${y}` : iso;
+    }
+    function todayIso() { return new Date().toISOString().slice(0, 10); }
+    function activeVeh() {
+      return state.vehicles.find(v => v.id === state.activeVehicleId) || state.vehicles[0];
+    }
+    function vehEntries() {
+      const id = activeVeh().id;
+      return state.entries.filter(e => e.vehicleId === id);
+    }
+    function vehIntervals() {
+      const id = activeVeh().id;
+      return state.intervals.filter(i => i.vehicleId === id);
+    }
+    function vehTires() {
+      const id = activeVeh().id;
+      return state.tireSets.filter(t => t.vehicleId === id);
+    }
+    function findParentBySubcat(subcat) {
+      return state.categories.find(c => c.subs.includes(subcat)) || state.categories[state.categories.length - 1];
+    }
+    function toast(msg, type = 'ok') {
+      const wrap = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3000);
+    }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function customConfirm(title, msg, onOk, withInput = false, defaultVal = '') {
+      document.getElementById('cf-title').textContent = title;
+      document.getElementById('cf-msg').textContent = msg;
+      const inpWrap = document.getElementById('cf-input-wrap');
+      const inp = document.getElementById('cf-input');
+      if (withInput) {
+        inpWrap.style.display = 'flex';
+        inp.value = defaultVal;
+      } else {
+        inpWrap.style.display = 'none';
+      }
+      const okBtn = document.getElementById('cf-ok');
+      okBtn.onclick = () => {
+        const val = inp.value.trim();
+        closeModal('modal-confirm');
+        onOk(val);
+      };
+      openModal('modal-confirm');
+      if (withInput) setTimeout(() => inp.focus(), 60);
+    }
+
+    function compressImage(file, maxDim = 1500, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) { height = Math.round(height * maxDim / width); width = maxDim; }
+              else { width = Math.round(width * maxDim / height); height = maxDim; }
+            }
+            const c = document.createElement('canvas');
+            c.width = width; c.height = height;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(c.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+    function readAsDataUrl(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    }
+
+    /* =========================================================================
+       5. INTERVALL-BERECHNUNG & INTELLIGENTE PROGNOSE
+    ========================================================================= */
+    function estimateKmPerDay(veh) {
+      const entries = vehEntries()
+        .filter(e => e.date && e.mileage > 0)
+        .sort((a, b) => a.date.localeCompare(b.date));
+      if (entries.length >= 2) {
+        const first = entries[0];
+        const last = entries[entries.length - 1];
+        const days = (new Date(last.date) - new Date(first.date)) / 86400000;
+        const diffKm = last.mileage - first.mileage;
+        if (days >= 20 && diffKm > 200) {
+          return diffKm / days;
+        }
+      }
+      return (veh.annualKm || 15000) / 365.25;
+    }
+
+    function evaluateInterval(intv) {
+      const veh = activeVeh();
+      const curKm = parseInt(veh.mileage, 10) || 0;
+      const now = new Date();
+
+      // Neuester Eintrag mit passender Unterkategorie
+      const matching = vehEntries()
+        .filter(e => (e.subcats || []).includes(intv.subcat))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.mileage || 0) - (a.mileage || 0));
+
+      let lastDate = intv.lastDate || '';
+      let lastKm = intv.lastKm !== null && intv.lastKm !== '' ? parseInt(intv.lastKm, 10) : null;
+
+      if (matching.length > 0) {
+        const top = matching[0];
+        if (!lastDate || (top.date && top.date >= lastDate)) {
+          lastDate = top.date;
+          lastKm = top.mileage;
+        }
+      }
+
+      if (!lastDate && lastKm === null) {
+        return { status: 'unknown', pct: 0, lastDate: null, lastKm: null, remKm: null, remDays: null, dueDate: null };
+      }
+
+      const kmPerDay = estimateKmPerDay(veh);
+      let kmPct = 0, remKm = null, dueDateByKm = null;
+      if (intv.intervalKm > 0 && lastKm !== null) {
+        const driven = Math.max(0, curKm - lastKm);
+        remKm = intv.intervalKm - driven;
+        kmPct = Math.max(0, (driven / intv.intervalKm) * 100);
+        const daysLeftKm = remKm / Math.max(kmPerDay, 5);
+        dueDateByKm = new Date(now.getTime() + daysLeftKm * 86400000);
+      }
+
+      let timePct = 0, remDays = null, dueDateByTime = null;
+      if (intv.intervalMonths > 0 && lastDate) {
+        const d0 = new Date(lastDate);
+        dueDateByTime = new Date(d0);
+        dueDateByTime.setMonth(dueDateByTime.getMonth() + intv.intervalMonths);
+        const totalMs = dueDateByTime - d0;
+        const elapsedMs = now - d0;
+        remDays = Math.ceil((dueDateByTime - now) / 86400000);
+        timePct = totalMs > 0 ? Math.max(0, (elapsedMs / totalMs) * 100) : 0;
+      }
+
+      // Was zuerst eintritt!
+      let dueDate = null;
+      if (dueDateByKm && dueDateByTime) dueDate = dueDateByKm < dueDateByTime ? dueDateByKm : dueDateByTime;
+      else dueDate = dueDateByKm || dueDateByTime;
+
+      const pct = Math.min(100, Math.round(Math.max(kmPct, timePct)));
+      let status = 'ok';
+      if ((remKm !== null && remKm <= 0) || (remDays !== null && remDays <= 0)) status = 'danger';
+      else if (pct >= 80 || (remKm !== null && remKm <= 2000) || (remDays !== null && remDays <= 35)) status = 'warn';
+
+      return { status, pct, lastDate, lastKm, remKm, remDays, dueDate };
+    }
+
+    /* =========================================================================
+       6. NAVIGATION & GLOBAL RENDER
+    ========================================================================= */
+    let activeTab = 'cockpit';
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-tab, .bnav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+      if (tab === 'stats') renderStats();
+      if (tab === 'settings') renderSettings();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleGarageMode() {
+      state.settings.garageMode = !state.settings.garageMode;
+      applyGarageMode();
+      saveState();
+      toast(state.settings.garageMode ? 'Garage-Modus aktiviert' : 'Garage-Modus deaktiviert');
+    }
+    function applyGarageMode() {
+      document.body.classList.toggle('garage-mode', !!state.settings.garageMode);
+      document.getElementById('garage-toggle-btn').classList.toggle('btn-garage-active', !!state.settings.garageMode);
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderBanners();
+      renderCockpit();
+      renderHistoryFilters();
+      renderHistory();
+      renderTires();
+      if (activeTab === 'stats') renderStats();
+      if (activeTab === 'settings') renderSettings();
+      hydrateIcons();
+    }
+
+    function renderHeader() {
+      const sel = document.getElementById('vehicle-switcher');
+      sel.innerHTML = state.vehicles.map(v =>
+        `<option value="${v.id}" ${v.id === state.activeVehicleId ? 'selected' : ''}>${esc(v.model)}</option>`
+      ).join('');
+      const v = activeVeh();
+      document.getElementById('header-veh-sub').textContent = `${v.engine} • ${fmtKm(v.mileage)} km`;
+    }
+
+    function renderBanners() {
+      // 1. Backup-Banner
+      const bBanner = document.getElementById('backup-banner');
+      let showBackup = false;
+      if (!backupBannerDismissed && state.entries.length > 0) {
+        if (!state.lastBackupDate) showBackup = true;
+        else {
+          const days = (Date.now() - new Date(state.lastBackupDate).getTime()) / 86400000;
+          if (days > 30) showBackup = true;
+        }
+      }
+      bBanner.style.display = showBackup ? 'flex' : 'none';
+      if (showBackup) {
+        document.getElementById('backup-banner-text').textContent = state.lastBackupDate
+          ? `Letztes Backup war am ${fmtDate(state.lastBackupDate.slice(0, 10))}.`
+          : 'Du hast Einträge angelegt, aber noch kein Backup exportiert.';
+      }
+
+      // 2. 50-km Radschrauben-Banner
+      const v = activeVeh();
+      const rBanner = document.getElementById('retorque-banner');
+      const showRetorque = !!v.retorque;
+      rBanner.style.display = showRetorque ? 'flex' : 'none';
+      document.getElementById('desk-badge-tires').style.display = showRetorque ? 'inline-block' : 'none';
+      document.getElementById('mob-badge-tires').style.display = showRetorque ? 'inline-block' : 'none';
+      if (showRetorque) {
+        const rem = Math.max(0, v.retorque.targetKm - (v.mileage || 0));
+        document.getElementById('retorque-banner-text').textContent =
+          `${v.retorque.tireName} montiert bei ${fmtKm(v.retorque.mountedKm)} km → Ziel: ${fmtKm(v.retorque.targetKm)} km (${rem > 0 ? `noch ${rem} km` : 'JETZT fällig!'})`;
+      }
+    }
+
+    function dismissBackupBanner() {
+      backupBannerDismissed = true;
+      document.getElementById('backup-banner').style.display = 'none';
+    }
+
+    /* =========================================================================
+       7. TAB 1: INTERVALL-COCKPIT
+    ========================================================================= */
+    function renderCockpit() {
+      const v = activeVeh();
+      const intvs = vehIntervals().map(i => ({ i, c: evaluateInterval(i) }));
+      const cntDanger = intvs.filter(x => x.c.status === 'danger').length;
+      const cntWarn = intvs.filter(x => x.c.status === 'warn').length;
+      const cntOk = intvs.filter(x => x.c.status === 'ok').length;
+      const alertTotal = cntDanger + cntWarn;
+
+      ['desk-badge-cockpit', 'mob-badge-cockpit'].forEach(id => {
+        const el = document.getElementById(id);
+        el.textContent = alertTotal;
+        el.style.display = alertTotal > 0 ? 'inline-block' : 'none';
+      });
+
+      // Hero Card
+      const photoUrl = v.photoId && fileUrlCache[v.photoId] ? fileUrlCache[v.photoId] : '';
+      document.getElementById('vehicle-hero').innerHTML = `
+        <div class="hero-grid">
+          <div class="hero-left">
+            <div class="hero-photo" onclick="openVehicleModal()" title="Fahrzeugdaten & Foto bearbeiten">
+              ${photoUrl
+                ? `<img src="${photoUrl}" alt="${esc(v.model)}" />`
+                : `<svg viewBox="0 0 140 54" width="84" height="36" fill="none" stroke="#d61f2c" stroke-width="2.2"><path d="M10 38L16 26L38 23L60 13H112L128 24L134 34L132 38Z" stroke-linejoin="round"/><circle cx="34" cy="39" r="7" fill="#15181f"/><circle cx="110" cy="39" r="7" fill="#15181f"/></svg>`
+              }
+            </div>
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h1 style="margin:0;font-size:20px;font-weight:900;letter-spacing:-0.4px;">${esc(v.model)}</h1>
+                ${v.plate ? `<span class="badge badge-neutral mono">${esc(v.plate)}</span>` : ''}
+              </div>
+              <div class="hero-meta-row">
+                <span class="chip-static">${esc(v.engine)}</span>
+                ${v.color ? `<span class="chip-static" style="border-color:rgba(214,31,44,0.45);color:#fff;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tango-bright);margin-right:5px;"></span>${esc(v.color)}</span>` : ''}
+                ${v.year ? `<span class="chip-static">BJ ${esc(v.year)}</span>` : ''}
+                ${(v.hsn || v.tsn) ? `<span class="chip-static mono">${esc(v.hsn)} / ${esc(v.tsn)}</span>` : ''}
+                ${v.vin ? `<span class="chip-static mono">FIN: ${esc(v.vin)}</span>` : ''}
+                ${v.huDate ? `<span class="chip-static">HU: ${fmtDate(v.huDate)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="hero-right">
+            <div class="odo-box">
+              <div>
+                <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.6px;color:var(--text-muted);font-weight:700;">Kilometerstand</div>
+                <div class="odo-val">${fmtKm(v.mileage)} <span style="font-size:13px;color:var(--text-muted);font-weight:600;">km</span></div>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openKmModal()">Update</button>
+            </div>
+            <div class="ampel-pills">
+              <span class="badge badge-danger">${cntDanger} Überfällig</span>
+              <span class="badge badge-warn">${cntWarn} Bald</span>
+              <span class="badge badge-ok">${cntOk} OK</span>
+            </div>
+          </div>
+        </div>`;
+
+      // Filter & Sort Intervals
+      const fMode = document.getElementById('int-filter').value;
+      const sMode = document.getElementById('int-sort').value;
+      let list = intvs;
+      if (fMode === 'critical') list = list.filter(x => x.c.status === 'danger' || x.c.status === 'warn');
+      if (fMode === 'ok') list = list.filter(x => x.c.status === 'ok');
+
+      const rank = { danger: 0, warn: 1, ok: 2, unknown: 3 };
+      list.sort((a, b) => {
+        if (sMode === 'name') return a.i.name.localeCompare(b.i.name);
+        return (rank[a.c.status] - rank[b.c.status]) || (b.c.pct - a.c.pct);
+      });
+
+      const grid = document.getElementById('intervals-grid');
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="card muted" style="grid-column:1/-1;text-align:center;padding:28px;">Keine Intervalle für diesen Filter.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(({ i, c }) => {
+        const color = c.status === 'danger' ? 'var(--red)' : c.status === 'warn' ? 'var(--amber)' : c.status === 'ok' ? 'var(--green)' : '#475569';
+        const badgeCls = c.status === 'danger' ? 'badge-danger' : c.status === 'warn' ? 'badge-warn' : c.status === 'ok' ? 'badge-ok' : 'badge-neutral';
+        const badgeTxt = c.status === 'danger' ? 'Überfällig' : c.status === 'warn' ? 'Bald fällig' : c.status === 'ok' ? 'OK' : 'Offen';
+
+        const r = 25, circ = 2 * Math.PI * r;
+        const dash = circ - (circ * (c.status === 'unknown' ? 0 : c.pct) / 100);
+
+        const ruleTxt = [
+          i.intervalKm > 0 ? `${fmtKm(i.intervalKm)} km` : '',
+          i.intervalMonths > 0 ? `${i.intervalMonths} Mon.` : ''
+        ].filter(Boolean).join(' / ');
+
+        let progTxt = 'Noch kein Service dokumentiert';
+        if (c.status !== 'unknown') {
+          const parts = [];
+          if (c.remKm !== null) parts.push(c.remKm <= 0 ? `${fmtKm(Math.abs(c.remKm))} km überfällig` : `noch ~${fmtKm(c.remKm)} km`);
+          if (c.remDays !== null) {
+            if (c.remDays <= 0) parts.push(`${Math.abs(c.remDays)} Tage überfällig`);
+            else if (c.remDays > 60) parts.push(`noch ~${Math.round(c.remDays / 30)} Mon.`);
+            else parts.push(`noch ${c.remDays} Tage`);
+          }
+          progTxt = parts.join(' • ');
+        }
+
+        const forecastTxt = c.dueDate
+          ? `Prognose: ca. ${c.dueDate.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}`
+          : '';
+
+        const ch = i.cheat || {};
+        return `
+          <div class="interval-card status-${c.status}">
+            <div class="interval-top">
+              <div>
+                <div style="font-weight:800;font-size:15px;">${esc(i.name)}</div>
+                <div class="muted" style="font-size:11.5px;margin-top:2px;">${esc(i.subcat)} • ${ruleTxt}</div>
+              </div>
+              <span class="badge ${badgeCls}">${badgeTxt}</span>
+            </div>
+
+            <div class="gauge-row">
+              <svg class="gauge-svg" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="${r}" fill="none" stroke="#222834" stroke-width="6"/>
+                <circle cx="32" cy="32" r="${r}" fill="none" stroke="${color}" stroke-width="6"
+                  stroke-dasharray="${circ}" stroke-dashoffset="${dash}" stroke-linecap="round"
+                  transform="rotate(-90 32 32)"/>
+                <text x="32" y="36" text-anchor="middle" fill="#f3f5f8" font-size="13" font-weight="800" font-family="var(--mono)">
+                  ${c.status === 'unknown' ? '–' : c.pct + '%'}
+                </text>
+              </svg>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:13px;font-weight:700;color:${c.status==='danger'?'#f87171':'var(--text)'};">${progTxt}</div>
+                ${forecastTxt ? `<div style="font-size:12px;color:var(--tango-bright);font-weight:600;margin-top:2px;">${forecastTxt}</div>` : ''}
+                <div class="dim" style="font-size:11.5px;margin-top:3px;">
+                  ${c.lastDate || c.lastKm !== null ? `Zuletzt: ${fmtDate(c.lastDate)} (${fmtKm(c.lastKm)} km)` : 'Erster Eintrag startet Tracking'}
+                </div>
+              </div>
+            </div>
+
+            <!-- Spickzettel Toggle -->
+            <div>
+              <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 0;font-size:12px;" onclick="toggleCheat('${i.id}')">
+                <span class="ico" data-ico="chevron"></span> Teile-, Füllmengen- & Drehmoment-Spickzettel
+              </button>
+              <div id="cheat-${i.id}" class="cheatsheet-box">
+                <div class="cheatsheet-grid">
+                  <div><span class="dim">Spez./Menge:</span><br/><strong>${esc(ch.spec || '–')}</strong></div>
+                  <div><span class="dim">Teilenummern:</span><br/><strong class="mono">${esc(ch.parts || '–')}</strong></div>
+                  <div><span class="dim">Werkzeug:</span><br/><strong>${esc(ch.tools || '–')}</strong></div>
+                  <div><span class="dim">Drehmoment:</span><br/><strong>${esc(ch.torque || '–')}</strong></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="interval-actions">
+              <button class="btn btn-green btn-sm" style="flex:1;" onclick="markIntervalDone('${i.id}')">
+                <span class="ico" data-ico="check"></span> Erledigt
+              </button>
+              <button class="btn btn-sm" onclick="exportIntervalIcs('${i.id}')" title="Kalendererinnerung (.ics) herunterladen">
+                <span class="ico" data-ico="calendar"></span> .ics
+              </button>
+              <button class="btn btn-sm btn-icon" onclick="openIntervalModal('${i.id}')" title="Intervall & Spickzettel bearbeiten">
+                <span class="ico" data-ico="edit"></span>
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+      hydrateIcons(grid);
+    }
+
+    function toggleCheat(id) {
+      document.getElementById('cheat-' + id).classList.toggle('open');
+    }
+
+    function markIntervalDone(intvId) {
+      const intv = state.intervals.find(x => x.id === intvId);
+      if (!intv) return;
+      const parent = findParentBySubcat(intv.subcat);
+      const prefill = {
+        parentCatId: parent.id,
+        subcats: parent.name === 'Ölwechsel' ? ['Motoröl', 'Ölfilter'] : [intv.subcat],
+        title: intv.name,
+        notes: intv.cheat && intv.cheat.spec ? `Spezifikation: ${intv.cheat.spec}` : '',
+        parts: intv.cheat && intv.cheat.parts ? [{ name: intv.name, brand: '', partNumber: intv.cheat.parts, qtyPrice: '' }] : []
+      };
+      openEntryModal(null, prefill);
+    }
+
+    function exportIntervalIcs(intvId) {
+      const intv = state.intervals.find(x => x.id === intvId);
+      if (!intv) return;
+      const c = evaluateInterval(intv);
+      const veh = activeVeh();
+      const target = c.dueDate || new Date(Date.now() + 30 * 86400000);
+      const y = target.getFullYear();
+      const m = String(target.getMonth() + 1).padStart(2, '0');
+      const d = String(target.getDate()).padStart(2, '0');
+      const dtStart = `${y}${m}${d}`;
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const desc = `Fahrzeug: ${veh.model}\\nIntervall: ${intv.name}\\nTeile: ${(intv.cheat && intv.cheat.parts) || '-'}\\nSpez: ${(intv.cheat && intv.cheat.spec) || '-'}`;
+
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//S4 Cockpit//Wartungshistorie//DE',
+        'BEGIN:VEVENT',
+        `UID:${uid('ics')}@s4cockpit.local`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${dtStart}`,
+        `SUMMARY:${veh.model}: ${intv.name} fällig`,
+        `DESCRIPTION:${desc}`,
+        'BEGIN:VALARM',
+        'TRIGGER:-P14D',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:In 14 Tagen fällig: ${intv.name}`,
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      downloadTextFile(ics, `${veh.model.replace(/\s+/g,'_')}_${intv.name.replace(/\s+/g,'_')}.ics`, 'text/calendar');
+      toast('Kalenderdatei (.ics) heruntergeladen!');
+    }
+
+    /* =========================================================================
+       8. TAB 2: WARTUNGSHISTORIE
+    ========================================================================= */
+    function renderHistoryFilters() {
+      const catSel = document.getElementById('hist-cat');
+      const prevCat = catSel.value;
+      catSel.innerHTML = '<option value="all">Alle Oberkategorien</option>' +
+        state.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+      catSel.value = prevCat || 'all';
+      onHistCatChange(false);
+
+      const yrSel = document.getElementById('hist-year');
+      const prevYr = yrSel.value;
+      const years = [...new Set(vehEntries().map(e => (e.date || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+      yrSel.innerHTML = '<option value="all">Alle Jahre</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+      yrSel.value = years.includes(prevYr) ? prevYr : 'all';
+    }
+
+    function onHistCatChange(triggerRender = true) {
+      const catId = document.getElementById('hist-cat').value;
+      const subSel = document.getElementById('hist-subcat');
+      if (catId === 'all') {
+        const allSubs = state.categories.flatMap(c => c.subs);
+        subSel.innerHTML = '<option value="all">Alle Unterkategorien</option>' +
+          [...new Set(allSubs)].map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+      } else {
+        const cat = state.categories.find(c => c.id === catId);
+        subSel.innerHTML = '<option value="all">Alle Unterkategorien</option>' +
+          (cat ? cat.subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('') : '');
+      }
+      if (triggerRender) renderHistory();
+    }
+
+    function renderHistory() {
+      const q = (document.getElementById('hist-search').value || '').toLowerCase().trim();
+      const typeF = document.getElementById('hist-type').value;
+      const yrF = document.getElementById('hist-year').value;
+      const catF = document.getElementById('hist-cat').value;
+      const subF = document.getElementById('hist-subcat').value;
+
+      let list = vehEntries().slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.mileage || 0) - (a.mileage || 0));
+      if (typeF !== 'all') list = list.filter(e => e.type === typeF);
+      if (yrF !== 'all') list = list.filter(e => (e.date || '').startsWith(yrF));
+      if (catF !== 'all') list = list.filter(e => e.parentCatId === catF);
+      if (subF !== 'all') list = list.filter(e => (e.subcats || []).includes(subF));
+      if (q) {
+        list = list.filter(e => {
+          const hay = [
+            e.title, e.workshopName, e.notes,
+            ...(e.subcats || []),
+            ...(e.parts || []).map(p => `${p.name} ${p.brand} ${p.partNumber}`)
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      const wrap = document.getElementById('history-list');
+      if (list.length === 0) {
+        wrap.innerHTML = `
+          <div class="card" style="text-align:center;padding:36px;">
+            <div style="font-size:16px;font-weight:800;margin-bottom:6px;">Keine Einträge gefunden</div>
+            <div class="muted" style="font-size:13px;margin-bottom:16px;">Lege deinen ersten Wartungs- oder Reparatureintrag an, um dein digitales Scheckheft zu starten.</div>
+            <button class="btn btn-primary" onclick="openEntryModal()"><span class="ico" data-ico="plus"></span> Ersten Eintrag anlegen</button>
+          </div>`;
+        hydrateIcons(wrap);
+        return;
+      }
+
+      wrap.innerHTML = list.map(e => {
+        const pCat = state.categories.find(c => c.id === e.parentCatId);
+        const typeBadge = e.type === 'diy'
+          ? `<span class="badge badge-diy"><span class="ico" data-ico="wrench"></span> Eigenleistung</span>`
+          : `<span class="badge badge-workshop"><span class="ico" data-ico="building"></span> Werkstatt${e.workshopName ? ': ' + esc(e.workshopName) : ''}</span>`;
+
+        const partsHtml = (e.parts && e.parts.length) ? `
+          <table class="parts-table">
+            <thead><tr><th>Teil</th><th>Hersteller</th><th>Teilenummer</th><th>Menge/Preis</th></tr></thead>
+            <tbody>
+              ${e.parts.map(p => `<tr><td>${esc(p.name)}</td><td class="muted">${esc(p.brand || '–')}</td><td class="mono">${esc(p.partNumber || '–')}</td><td class="muted">${esc(p.qtyPrice || '–')}</td></tr>`).join('')}
+            </tbody>
+          </table>` : '';
+
+        const attsHtml = (e.attachments && e.attachments.length) ? `
+          <div class="att-grid">
+            ${e.attachments.map(a => {
+              if (a.type === 'application/pdf') {
+                return `<button class="att-pdf" onclick="openAttachment('${a.id}')"><span class="ico" data-ico="file" style="color:var(--tango-bright)"></span> ${esc(a.name)}</button>`;
+              }
+              const src = fileUrlCache[a.id] || '';
+              return `<div class="att-thumb" onclick="openAttachment('${a.id}')" title="${esc(a.name)}">${src ? `<img src="${src}" alt="${esc(a.name)}" />` : ''}</div>`;
+            }).join('')}
+          </div>` : '';
+
+        return `
+          <article class="entry-card">
+            <div class="entry-head">
+              <div>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:6px;">
+                  ${typeBadge}
+                  <span class="badge badge-neutral">${fmtDate(e.date)}</span>
+                  <span class="badge badge-neutral mono">${fmtKm(e.mileage)} km</span>
+                  ${pCat ? `<span class="badge badge-neutral">${esc(pCat.name)}</span>` : ''}
+                </div>
+                <h3 style="margin:0;font-size:16.5px;font-weight:800;">${esc(e.title)}</h3>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="mono" style="font-size:17px;font-weight:800;">${fmtEur(e.cost)}</span>
+                <button class="btn btn-sm btn-icon" onclick="openEntryModal('${e.id}')" title="Bearbeiten"><span class="ico" data-ico="edit"></span></button>
+                <button class="btn btn-sm btn-icon btn-danger" onclick="deleteEntry('${e.id}')" title="Löschen"><span class="ico" data-ico="trash"></span></button>
+              </div>
+            </div>
+            <div class="chips-wrap" style="margin-bottom:8px;">
+              ${(e.subcats || []).map(s => `<span class="chip-static">${esc(s)}</span>`).join('')}
+            </div>
+            ${e.notes ? `<div style="font-size:13px;color:var(--text-muted);white-space:pre-wrap;margin-top:6px;">${esc(e.notes)}</div>` : ''}
+            ${partsHtml}
+            ${attsHtml}
+          </article>`;
+      }).join('');
+      hydrateIcons(wrap);
+    }
+
+    async function openAttachment(fileId) {
+      const f = await idbGet('files', fileId);
+      if (!f || !f.dataUrl) { toast('Datei nicht gefunden', 'err'); return; }
+      if (f.type === 'application/pdf') {
+        const res = await fetch(f.dataUrl);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+      } else {
+        document.getElementById('lb-title').textContent = f.name;
+        document.getElementById('lb-img').src = f.dataUrl;
+        const dl = document.getElementById('lb-download');
+        dl.href = f.dataUrl;
+        dl.download = f.name;
+        openModal('modal-lightbox');
+      }
+    }
+
+    /* =========================================================================
+       9. TAB 3: REIFEN- & SAISON-TRACKER
+    ========================================================================= */
+    function dotAgeText(dot) {
+      if (!dot || !/^\d{4}$/.test(dot)) return '–';
+      const ww = parseInt(dot.slice(0, 2), 10);
+      const yy = 2000 + parseInt(dot.slice(2, 4), 10);
+      const made = new Date(yy, 0, 1 + (ww - 1) * 7);
+      const yrs = ((Date.now() - made.getTime()) / (365.25 * 86400000)).toFixed(1);
+      return `${dot} (${yrs} J.)`;
+    }
+
+    function treadClass(mm, season) {
+      const v = parseFloat(mm) || 0;
+      if (v < 3.0) return 'tread-bad';
+      if (v < (season === 'winter' ? 4.5 : 5.0)) return 'tread-warn';
+      return 'tread-ok';
+    }
+
+    function renderTires() {
+      const list = vehTires();
+      const veh = activeVeh();
+      const grid = document.getElementById('tires-grid');
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="card muted" style="grid-column:1/-1;text-align:center;padding:30px;">Noch keine Radsätze angelegt.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(t => {
+        const liveKm = t.mounted && t.mountedAtKm > 0 && veh.mileage > t.mountedAtKm
+          ? (t.totalKm || 0) + (veh.mileage - t.mountedAtKm)
+          : (t.totalKm || 0);
+        const tr = t.tread || { vl: 6, vr: 6, hl: 6, hr: 6 };
+        const seasonLabel = t.season === 'winter' ? 'Winter' : t.season === 'allseason' ? 'Ganzjahr' : 'Sommer';
+
+        return `
+          <div class="card" style="display:flex;flex-direction:column;gap:12px;${t.mounted ? 'border-color:rgba(214,31,44,0.6);' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <h3 style="margin:0;font-size:16px;font-weight:800;">${esc(t.name)}</h3>
+                  <span class="badge ${t.mounted ? 'badge-diy' : 'badge-neutral'}">${t.mounted ? 'Aktuell montiert' : 'Eingelagert'}</span>
+                </div>
+                <div class="muted" style="font-size:12.5px;margin-top:3px;">${seasonLabel} • ${esc(t.size || '–')} • ${esc(t.brand || '–')}</div>
+              </div>
+              <button class="btn btn-sm btn-icon" onclick="openTireModal('${t.id}')" title="Bearbeiten"><span class="ico" data-ico="edit"></span></button>
+            </div>
+
+            <!-- Top-Down Auto- & Profil-Grafik -->
+            <div class="car-diagram">
+              <div class="wheel-col">
+                <div class="wheel-pill ${treadClass(tr.vl, t.season)}" onclick="openTireModal('${t.id}')">
+                  <div class="wheel-pos">VL</div>
+                  <div class="wheel-mm">${Number(tr.vl).toFixed(1)} mm</div>
+                </div>
+                <div class="wheel-pill ${treadClass(tr.hl, t.season)}" onclick="openTireModal('${t.id}')">
+                  <div class="wheel-pos">HL</div>
+                  <div class="wheel-mm">${Number(tr.hl).toFixed(1)} mm</div>
+                </div>
+              </div>
+              <svg width="78" height="148" viewBox="0 0 80 150" fill="none">
+                <rect x="14" y="8" width="52" height="134" rx="20" fill="#15181f" stroke="#3a4458" stroke-width="2"/>
+                <path d="M22 36 Q40 28 58 36 L55 58 Q40 54 25 58 Z" fill="#0c0d10" stroke="#2a3140"/>
+                <path d="M24 102 Q40 106 56 102 L54 124 Q40 128 26 124 Z" fill="#0c0d10" stroke="#2a3140"/>
+                <line x1="40" y1="16" x2="40" y2="26" stroke="#d61f2c" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+              <div class="wheel-col">
+                <div class="wheel-pill ${treadClass(tr.vr, t.season)}" onclick="openTireModal('${t.id}')">
+                  <div class="wheel-pos">VR</div>
+                  <div class="wheel-mm">${Number(tr.vr).toFixed(1)} mm</div>
+                </div>
+                <div class="wheel-pill ${treadClass(tr.hr, t.season)}" onclick="openTireModal('${t.id}')">
+                  <div class="wheel-pos">HR</div>
+                  <div class="wheel-mm">${Number(tr.hr).toFixed(1)} mm</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-2" style="gap:8px;font-size:12.5px;">
+              <div class="card-elev"><span class="dim">DOT / Alter:</span><br/><strong class="mono">${dotAgeText(t.dot)}</strong></div>
+              <div class="card-elev"><span class="dim">Luftdruck VA / HA:</span><br/><strong>${esc(t.pressure || '–')}</strong></div>
+              <div class="card-elev"><span class="dim">Drehmoment:</span><br/><strong>${esc(t.torque || '120 Nm')}</strong></div>
+              <div class="card-elev"><span class="dim">Laufleistung / Ort:</span><br/><strong>${fmtKm(liveKm)} km • ${esc(t.storage || '–')}</strong></div>
+            </div>
+
+            ${!t.mounted ? `<button class="btn btn-primary" onclick="openMountModal('${t.id}')">Jetzt montieren (+ 50-km-Timer)</button>` : ''}
+          </div>`;
+      }).join('');
+      hydrateIcons(grid);
+    }
+
+    function openMountModal(tireId) {
+      const t = state.tireSets.find(x => x.id === tireId);
+      if (!t) return;
+      document.getElementById('mount-tire-id').value = t.id;
+      document.getElementById('mount-desc').textContent = `Radsatz „${t.name}“ (${t.size}) wird als aktiv montiert gesetzt.`;
+      document.getElementById('mount-km').value = activeVeh().mileage || 0;
+      openModal('modal-mount');
+    }
+
+    async function confirmMountTire() {
+      const tireId = document.getElementById('mount-tire-id').value;
+      const km = parseInt(document.getElementById('mount-km').value, 10) || 0;
+      const logEntry = document.getElementById('mount-log-entry').checked;
+      const veh = activeVeh();
+
+      if (km > (veh.mileage || 0)) veh.mileage = km;
+
+      let mountedSet = null;
+      vehTires().forEach(t => {
+        if (t.mounted && t.mountedAtKm > 0 && km > t.mountedAtKm) {
+          t.totalKm = (t.totalKm || 0) + (km - t.mountedAtKm);
+        }
+        if (t.id === tireId) {
+          t.mounted = true;
+          t.mountedAtKm = km;
+          t.storage = 'Am Fahrzeug';
+          mountedSet = t;
+        } else {
+          t.mounted = false;
+        }
+      });
+
+      if (mountedSet) {
+        veh.retorque = {
+          tireSetId: mountedSet.id,
+          tireName: mountedSet.name,
+          mountedKm: km,
+          targetKm: km + 50
+        };
+        if (logEntry) {
+          const cat = state.categories.find(c => c.name === 'Räder / Reifen') || state.categories[0];
+          state.entries.push({
+            id: uid('ent'),
+            vehicleId: veh.id,
+            type: 'diy',
+            workshopName: '',
+            date: todayIso(),
+            mileage: km,
+            cost: 0,
+            parentCatId: cat.id,
+            subcats: ['Sommer-/Winterwechsel'],
+            title: `Räderwechsel auf ${mountedSet.name}`,
+            parts: [],
+            notes: `Montiert: ${mountedSet.name} (${mountedSet.size}). Drehmoment: ${mountedSet.torque || '120 Nm'}.`,
+            attachments: []
+          });
+        }
+      }
+
+      await saveState();
+      closeModal('modal-mount');
+      renderAll();
+      toast('Radsatz montiert – 50-km-Kontrolle aktiv!');
+    }
+
+    async function completeRetorque(createEntry) {
+      const veh = activeVeh();
+      if (!veh.retorque) return;
+      const info = veh.retorque;
+      veh.retorque = null;
+      if (createEntry) {
+        const cat = state.categories.find(c => c.name === 'Räder / Reifen') || state.categories[0];
+        state.entries.push({
+          id: uid('ent'),
+          vehicleId: veh.id,
+          type: 'diy',
+          workshopName: '',
+          date: todayIso(),
+          mileage: veh.mileage || info.targetKm,
+          cost: 0,
+          parentCatId: cat.id,
+          subcats: ['Radschrauben nachziehen'],
+          title: `Radschrauben nachgezogen (${info.tireName})`,
+          parts: [],
+          notes: '50-km-Kontrolle durchgeführt.',
+          attachments: []
+        });
+      }
+      await saveState();
+      renderAll();
+      toast('Radschrauben-Kontrolle abgeschlossen ✓');
+    }
+
+    /* =========================================================================
+       10. TAB 4: STATISTIK (PURE INLINE SVG CHARTS)
+    ========================================================================= */
+    function renderStats() {
+      const all = vehEntries();
+      const yrSel = document.getElementById('stats-year');
+      const prev = yrSel.value;
+      const years = [...new Set(all.map(e => (e.date || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+      yrSel.innerHTML = '<option value="all">Gesamtzeitraum</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+      yrSel.value = years.includes(prev) ? prev : 'all';
+
+      const selYr = yrSel.value;
+      const list = selYr === 'all' ? all : all.filter(e => (e.date || '').startsWith(selYr));
+
+      const totalCost = list.reduce((s, e) => s + (parseFloat(e.cost) || 0), 0);
+      const kms = list.map(e => parseInt(e.mileage, 10) || 0).filter(k => k > 0);
+      const spanKm = kms.length >= 2 ? Math.max(...kms) - Math.min(...kms) : 0;
+      const eurPerKm = spanKm > 100 ? (totalCost / spanKm).toFixed(2).replace('.', ',') + ' €/km' : '–';
+
+      const diyList = list.filter(e => e.type === 'diy');
+      const wsList = list.filter(e => e.type === 'workshop');
+      const diyCost = diyList.reduce((s, e) => s + (parseFloat(e.cost) || 0), 0);
+      const wsCost = wsList.reduce((s, e) => s + (parseFloat(e.cost) || 0), 0);
+      const diyPct = list.length ? Math.round((diyList.length / list.length) * 100) : 0;
+
+      document.getElementById('stats-kpis').innerHTML = `
+        <div class="card"><div class="muted" style="font-size:12px;">Gesamtkosten</div><div class="mono" style="font-size:21px;font-weight:800;margin-top:4px;">${fmtEur(totalCost)}</div></div>
+        <div class="card"><div class="muted" style="font-size:12px;">Kosten / km</div><div class="mono" style="font-size:21px;font-weight:800;margin-top:4px;">${eurPerKm}</div></div>
+        <div class="card"><div class="muted" style="font-size:12px;">Einträge gesamt</div><div class="mono" style="font-size:21px;font-weight:800;margin-top:4px;">${list.length}</div></div>
+        <div class="card"><div class="muted" style="font-size:12px;">Eigenleistung-Quote</div><div class="mono" style="font-size:21px;font-weight:800;margin-top:4px;color:var(--tango-bright);">${diyPct} %</div></div>
+      `;
+
+      // Chart 1: Balkendiagramm (Jahre oder Monate)
+      const buckets = {};
+      if (selYr === 'all') {
+        list.forEach(e => {
+          const y = (e.date || 'Unbek.').slice(0, 4);
+          buckets[y] = (buckets[y] || 0) + (parseFloat(e.cost) || 0);
+        });
+      } else {
+        const mNames = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+        mNames.forEach((m, i) => buckets[m] = 0);
+        list.forEach(e => {
+          const mIdx = parseInt((e.date || '').slice(5, 7), 10) - 1;
+          if (mIdx >= 0 && mIdx < 12) buckets[mNames[mIdx]] += (parseFloat(e.cost) || 0);
+        });
+      }
+      const bKeys = Object.keys(buckets);
+      const maxVal = Math.max(10, ...Object.values(buckets));
+      const c1 = document.getElementById('chart-timeline');
+      if (bKeys.length === 0) {
+        c1.innerHTML = '<div class="muted" style="font-size:13px;">Keine Daten vorhanden.</div>';
+      } else {
+        const w = 420, h = 170, padB = 26, padT = 18;
+        const barW = Math.min(36, (w - 20) / bKeys.length - 8);
+        const step = (w - 20) / bKeys.length;
+        c1.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;">
+          ${bKeys.map((k, idx) => {
+            const val = buckets[k];
+            const bh = Math.max(2, ((val / maxVal) * (h - padB - padT)));
+            const x = 10 + idx * step + (step - barW) / 2;
+            const y = h - padB - bh;
+            return `
+              <rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="4" fill="#d61f2c"/>
+              <text x="${x + barW/2}" y="${h - 8}" text-anchor="middle" fill="#9aa3b2" font-size="10">${k}</text>
+              ${val > 0 ? `<text x="${x + barW/2}" y="${y - 4}" text-anchor="middle" fill="#f3f5f8" font-size="9" font-family="var(--mono)">${Math.round(val)}€</text>` : ''}
+            `;
+          }).join('')}
+        </svg>`;
+      }
+
+      // Chart 2: Eigenleistung vs Werkstatt
+      const totSplit = Math.max(0.01, diyCost + wsCost);
+      const diyW = Math.round((diyCost / totSplit) * 100);
+      const wsW = 100 - diyW;
+      document.getElementById('chart-split').innerHTML = `
+        <div style="display:flex;height:22px;border-radius:99px;overflow:hidden;background:#0c0d10;margin-bottom:14px;">
+          <div style="width:${diyW}%;background:var(--tango-bright);"></div>
+          <div style="width:${wsW}%;background:var(--blue);"></div>
+        </div>
+        <div class="grid grid-2" style="gap:10px;font-size:13px;">
+          <div class="card-elev">
+            <div style="color:#ff6b75;font-weight:700;">Eigenleistung (${diyList.length}x)</div>
+            <div class="mono" style="font-size:17px;font-weight:800;margin-top:3px;">${fmtEur(diyCost)}</div>
+          </div>
+          <div class="card-elev">
+            <div style="color:#60a5fa;font-weight:700;">Werkstatt (${wsList.length}x)</div>
+            <div class="mono" style="font-size:17px;font-weight:800;margin-top:3px;">${fmtEur(wsCost)}</div>
+          </div>
+        </div>`;
+
+      // Chart 3: Kosten nach Oberkategorie
+      const catMap = {};
+      list.forEach(e => {
+        const c = state.categories.find(x => x.id === e.parentCatId);
+        const name = c ? c.name : 'Sonstiges';
+        catMap[name] = (catMap[name] || 0) + (parseFloat(e.cost) || 0);
+      });
+      const catRows = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+      const maxCat = Math.max(1, ...(catRows.map(r => r[1])));
+      document.getElementById('chart-categories').innerHTML = catRows.length === 0
+        ? '<div class="muted" style="font-size:13px;">Keine Kosten erfasst.</div>'
+        : catRows.map(([name, val]) => `
+          <div style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+              <span>${esc(name)}</span>
+              <strong class="mono">${fmtEur(val)}</strong>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" style="width:${Math.max(3, Math.round(val/maxCat*100))}%;background:var(--tango-bright);"></div>
+            </div>
+          </div>`).join('');
+    }
+
+    /* =========================================================================
+       11. TAB 5: BACKUP, DRUCK, KATEGORIEN-MANAGER & PWA
+    ========================================================================= */
+    async function renderSettings() {
+      const files = await idbGetAll('files');
+      const totalBytes = files.reduce((s, f) => s + (f.size || 0), 0);
+      const mb = (totalBytes / (1024 * 1024)).toFixed(2);
+      document.getElementById('storage-info').innerHTML = `
+        <div><strong>Fahrzeuge:</strong> ${state.vehicles.length} • <strong>Einträge gesamt:</strong> ${state.entries.length}</div>
+        <div><strong>Anhänge / Fotos:</strong> ${files.length} Dateien (${mb} MB)</div>
+        <div><strong>Letztes Backup:</strong> ${state.lastBackupDate ? fmtDate(state.lastBackupDate.slice(0, 10)) : 'Noch keines erstellt'}</div>
+      `;
+
+      // Kategorien-Manager
+      const wrap = document.getElementById('cat-manager-list');
+      wrap.innerHTML = state.categories.map(c => `
+        <details class="card-elev">
+          <summary style="cursor:pointer;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
+            <span>${esc(c.name)} <span class="muted" style="font-weight:500;font-size:12px;">(${c.subs.length} Unterkategorien)</span></span>
+          </summary>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+            <div class="chips-wrap">
+              ${c.subs.map(s => `
+                <span class="chip-static" style="gap:6px;">
+                  ${esc(s)}
+                  <button type="button" style="border:none;background:none;color:#f87171;cursor:pointer;font-weight:800;padding:0 2px;" onclick="removeSubcat('${c.id}','${esc(s)}')">×</button>
+                </span>`).join('')}
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border);">
+              <button class="btn btn-sm" onclick="addSubcat('${c.id}')">+ Unterkategorie</button>
+              <button class="btn btn-sm" onclick="renameParentCat('${c.id}')">Umbenennen</button>
+              ${state.categories.length > 1 ? `<button class="btn btn-sm btn-danger" onclick="deleteParentCat('${c.id}')">Löschen</button>` : ''}
+            </div>
+          </div>
+        </details>`).join('');
+    }
+
+    function openAddParentCatModal() {
+      customConfirm('Neue Oberkategorie', 'Name der neuen Oberkategorie:', async val => {
+        if (!val) return;
+        state.categories.push({ id: uid('cat'), name: val, subs: ['Allgemein'] });
+        await saveState();
+        renderAll();
+        toast('Oberkategorie hinzugefügt');
+      }, true);
+    }
+    function renameParentCat(catId) {
+      const c = state.categories.find(x => x.id === catId);
+      if (!c) return;
+      customConfirm('Oberkategorie umbenennen', 'Neuer Name:', async val => {
+        if (!val) return;
+        c.name = val;
+        await saveState();
+        renderAll();
+        toast('Umbenannt');
+      }, true, c.name);
+    }
+    function deleteParentCat(catId) {
+      customConfirm('Oberkategorie löschen?', 'Bestehende Einträge bleiben erhalten.', async () => {
+        state.categories = state.categories.filter(x => x.id !== catId);
+        await saveState();
+        renderAll();
+        toast('Kategorie entfernt');
+      });
+    }
+    function addSubcat(catId) {
+      const c = state.categories.find(x => x.id === catId);
+      if (!c) return;
+      customConfirm(`Neue Unterkategorie für „${c.name}“`, 'Name der Unterkategorie:', async val => {
+        if (!val || c.subs.includes(val)) return;
+        c.subs.push(val);
+        await saveState();
+        renderAll();
+        toast('Unterkategorie hinzugefügt');
+      }, true);
+    }
+    async function removeSubcat(catId, sub) {
+      const c = state.categories.find(x => x.id === catId);
+      if (!c || c.subs.length <= 1) { toast('Mindestens eine Unterkategorie erforderlich', 'err'); return; }
+      c.subs = c.subs.filter(s => s !== sub);
+      await saveState();
+      renderAll();
+      toast('Unterkategorie entfernt');
+    }
+
+    async function exportFullBackup() {
+      const files = await idbGetAll('files');
+      state.lastBackupDate = new Date().toISOString();
+      await saveState();
+      const payload = { app: 'S4Cockpit', version: 2, exportedAt: state.lastBackupDate, state, files };
+      downloadTextFile(JSON.stringify(payload), `S4_Cockpit_Backup_${todayIso()}.json`, 'application/json');
+      renderAll();
+      toast('Komplettes Backup exportiert!');
+    }
+
+    function handleBackupImport(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (!data.state || !Array.isArray(data.state.vehicles)) throw new Error('Ungültig');
+          customConfirm('Backup wiederherstellen?', 'Alle aktuellen Daten auf diesem Gerät werden durch das Backup ersetzt.', async () => {
+            state = data.state;
+            await saveState();
+            await idbClear('files');
+            fileUrlCache = {};
+            if (Array.isArray(data.files)) {
+              for (const f of data.files) {
+                await idbPut('files', f);
+                if (f.type && f.type.startsWith('image/')) fileUrlCache[f.id] = f.dataUrl;
+              }
+            }
+            applyGarageMode();
+            renderAll();
+            toast('Backup erfolgreich wiederhergestellt!');
+          });
+        } catch {
+          toast('Ungültige Backup-Datei', 'err');
+        } finally { e.target.value = ''; }
+      };
+      r.readAsText(file);
+    }
+
+    function printServiceBook() {
+      const v = activeVeh();
+      const showCost = document.getElementById('print-include-costs').checked;
+      const list = vehEntries().slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const sum = list.reduce((s, e) => s + (parseFloat(e.cost) || 0), 0);
+
+      document.getElementById('print-sheet').innerHTML = `
+        <div class="print-header">
+          <div>
+            <div style="color:#d61f2c;font-weight:800;font-size:10pt;text-transform:uppercase;letter-spacing:1px;">Digitales Scheckheft / Wartungshistorie</div>
+            <h1 style="margin:2px 0;font-size:19pt;">${esc(v.model)} – ${esc(v.engine)}</h1>
+            <div style="font-size:9.5pt;color:#475569;">
+              Farbe: ${esc(v.color)} • BJ: ${esc(v.year)} • HSN/TSN: ${esc(v.hsn)}/${esc(v.tsn)}
+              ${v.vin ? ` • FIN: ${esc(v.vin)}` : ''} ${v.plate ? ` • Kennz.: ${esc(v.plate)}` : ''}
+            </div>
+          </div>
+          <div style="text-align:right;font-size:9.5pt;">
+            <div><strong>Stand:</strong> ${fmtDate(todayIso())}</div>
+            <div><strong>km-Stand:</strong> ${fmtKm(v.mileage)} km</div>
+            ${showCost ? `<div><strong>Gesamtkosten:</strong> ${fmtEur(sum)}</div>` : ''}
+          </div>
+        </div>
+        <table class="print-table">
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th>km-Stand</th>
+              <th>Art</th>
+              <th>Kategorie & Arbeiten</th>
+              <th>Verbaute Teile / Notizen</th>
+              ${showCost ? '<th>Kosten</th>' : ''}
+            </tr>
+          </thead>
+          <tbody>
+            ${list.length === 0 ? `<tr><td colspan="${showCost?6:5}">Keine Einträge vorhanden.</td></tr>` : list.map(e => {
+              const pCat = state.categories.find(c => c.id === e.parentCatId);
+              const partsTxt = (e.parts || []).map(p => `${p.name}${p.partNumber ? ' ['+p.partNumber+']' : ''}`).join(', ');
+              return `
+                <tr class="print-avoid">
+                  <td>${fmtDate(e.date)}</td>
+                  <td style="font-family:monospace;">${fmtKm(e.mileage)} km</td>
+                  <td>${e.type === 'diy' ? 'Eigenleistung' : 'Werkstatt' + (e.workshopName ? ' ('+esc(e.workshopName)+')' : '')}</td>
+                  <td><strong>${esc(e.title)}</strong><br/><span style="color:#475569;">${pCat ? esc(pCat.name) + ': ' : ''}${(e.subcats || []).map(esc).join(', ')}</span></td>
+                  <td>${partsTxt ? `<div><strong>Teile:</strong> ${esc(partsTxt)}</div>` : ''}${e.notes ? `<div>${esc(e.notes)}</div>` : ''}</td>
+                  ${showCost ? `<td style="font-family:monospace;white-space:nowrap;">${fmtEur(e.cost)}</td>` : ''}
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+      window.print();
+    }
+
+    function downloadTextFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /* =========================================================================
+       12. MODALS LOGIK (KM, FAHRZEUG, INTERVALL, EINTRAG, REIFEN)
+    ========================================================================= */
+    function openKmModal() {
+      document.getElementById('km-input').value = activeVeh().mileage || 0;
+      openModal('modal-km');
+      setTimeout(() => document.getElementById('km-input').focus(), 60);
+    }
+    function bumpKmInput(delta) {
+      const el = document.getElementById('km-input');
+      el.value = (parseInt(el.value, 10) || 0) + delta;
+    }
+    async function saveQuickKm() {
+      const km = parseInt(document.getElementById('km-input').value, 10) || 0;
+      activeVeh().mileage = km;
+      await saveState();
+      closeModal('modal-km');
+      renderAll();
+      toast(`Kilometerstand: ${fmtKm(km)} km`);
+    }
+
+    // Fahrzeug Modal
+    let tempVehPhotoData = null;
+    let tempVehPhotoRemoved = false;
+    function switchVehicle(id) {
+      state.activeVehicleId = id;
+      saveState();
+      renderAll();
+    }
+    function openVehicleModal(isNew = false) {
+      tempVehPhotoData = null;
+      tempVehPhotoRemoved = false;
+      const v = isNew ? { id: '', model: '', engine: '', color: '', year: '', hsn: '', tsn: '', mileage: 0, annualKm: 15000, vin: '', plate: '', huDate: '' } : activeVeh();
+      document.getElementById('veh-modal-title').textContent = isNew ? 'Neues Fahrzeug hinzufügen' : 'Fahrzeug bearbeiten';
+      document.getElementById('vf-id').value = v.id;
+      document.getElementById('vf-model').value = v.model;
+      document.getElementById('vf-engine').value = v.engine;
+      document.getElementById('vf-color').value = v.color || '';
+      document.getElementById('vf-year').value = v.year || '';
+      document.getElementById('vf-hsn').value = v.hsn || '';
+      document.getElementById('vf-tsn').value = v.tsn || '';
+      document.getElementById('vf-km').value = v.mileage || 0;
+      document.getElementById('vf-annual').value = v.annualKm || 15000;
+      document.getElementById('vf-vin').value = v.vin || '';
+      document.getElementById('vf-plate').value = v.plate || '';
+      document.getElementById('vf-hu').value = v.huDate || '';
+      document.getElementById('vf-delete-btn').style.display = (!isNew && state.vehicles.length > 1) ? 'inline-flex' : 'none';
+      openModal('modal-vehicle');
+    }
+    async function handleVehPhotoUpload(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      tempVehPhotoData = await compressImage(f, 900, 0.8);
+      tempVehPhotoRemoved = false;
+      toast('Foto geladen – bitte speichern');
+    }
+    function clearVehPhoto() { tempVehPhotoRemoved = true; tempVehPhotoData = null; toast('Foto wird entfernt'); }
+    async function saveVehicleForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('vf-id').value;
+      const isNew = !id;
+      const v = isNew ? { id: uid('veh'), retorque: null, photoId: '' } : state.vehicles.find(x => x.id === id);
+      v.model = document.getElementById('vf-model').value.trim();
+      v.engine = document.getElementById('vf-engine').value.trim();
+      v.color = document.getElementById('vf-color').value.trim();
+      v.year = document.getElementById('vf-year').value.trim();
+      v.hsn = document.getElementById('vf-hsn').value.trim();
+      v.tsn = document.getElementById('vf-tsn').value.trim();
+      v.mileage = parseInt(document.getElementById('vf-km').value, 10) || 0;
+      v.annualKm = parseInt(document.getElementById('vf-annual').value, 10) || 15000;
+      v.vin = document.getElementById('vf-vin').value.trim().toUpperCase();
+      v.plate = document.getElementById('vf-plate').value.trim().toUpperCase();
+      v.huDate = document.getElementById('vf-hu').value;
+
+      if (tempVehPhotoRemoved && v.photoId) {
+        await idbDelete('files', v.photoId);
+        delete fileUrlCache[v.photoId];
+        v.photoId = '';
+      }
+      if (tempVehPhotoData) {
+        const fid = uid('vimg');
+        await idbPut('files', { id: fid, name: 'vehicle.jpg', type: 'image/jpeg', size: Math.round(tempVehPhotoData.length * 0.75), dataUrl: tempVehPhotoData });
+        fileUrlCache[fid] = tempVehPhotoData;
+        v.photoId = fid;
+      }
+
+      if (isNew) {
+        state.vehicles.push(v);
+        state.activeVehicleId = v.id;
+        state.intervals.push(...createDefaultIntervals(v.id));
+        state.tireSets.push(...createDefaultTires(v.id));
+      }
+      await saveState();
+      closeModal('modal-vehicle');
+      renderAll();
+      toast(isNew ? 'Neues Fahrzeug angelegt!' : 'Fahrzeugdaten gespeichert');
+    }
+    function deleteCurrentVehicle() {
+      if (state.vehicles.length <= 1) return;
+      const v = activeVeh();
+      customConfirm('Fahrzeug löschen?', `„${v.model}“ inkl. aller Einträge, Intervalle und Radsätze wirklich löschen?`, async () => {
+        state.vehicles = state.vehicles.filter(x => x.id !== v.id);
+        state.entries = state.entries.filter(x => x.vehicleId !== v.id);
+        state.intervals = state.intervals.filter(x => x.vehicleId !== v.id);
+        state.tireSets = state.tireSets.filter(x => x.vehicleId !== v.id);
+        state.activeVehicleId = state.vehicles[0].id;
+        await saveState();
+        closeModal('modal-vehicle');
+        renderAll();
+        toast('Fahrzeug gelöscht');
+      });
+    }
+
+    // Intervall Modal
+    function openIntervalModal(intvId = null) {
+      const sel = document.getElementById('if-subcat');
+      sel.innerHTML = state.categories.map(c =>
+        `<optgroup label="${esc(c.name)}">${c.subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</optgroup>`
+      ).join('');
+
+      const item = intvId ? state.intervals.find(x => x.id === intvId) : null;
+      document.getElementById('int-modal-title').textContent = item ? 'Intervall & Spickzettel bearbeiten' : 'Eigenes Intervall anlegen';
+      document.getElementById('if-id').value = item ? item.id : '';
+      document.getElementById('if-name').value = item ? item.name : '';
+      if (item) sel.value = item.subcat;
+      document.getElementById('if-km').value = item ? item.intervalKm : 15000;
+      document.getElementById('if-months').value = item ? item.intervalMonths : 12;
+      document.getElementById('if-lastkm').value = item && item.lastKm !== null ? item.lastKm : '';
+      document.getElementById('if-lastdate').value = item ? (item.lastDate || '') : '';
+      const ch = (item && item.cheat) || {};
+      document.getElementById('if-spec').value = ch.spec || '';
+      document.getElementById('if-parts').value = ch.parts || '';
+      document.getElementById('if-tools').value = ch.tools || '';
+      document.getElementById('if-torque').value = ch.torque || '';
+      document.getElementById('if-delete-btn').style.display = item ? 'inline-flex' : 'none';
+      openModal('modal-interval');
+    }
+    async function saveIntervalForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('if-id').value;
+      const obj = {
+        id: id || uid('int'),
+        vehicleId: activeVeh().id,
+        name: document.getElementById('if-name').value.trim(),
+        subcat: document.getElementById('if-subcat').value,
+        intervalKm: parseInt(document.getElementById('if-km').value, 10) || 0,
+        intervalMonths: parseInt(document.getElementById('if-months').value, 10) || 0,
+        lastKm: document.getElementById('if-lastkm').value !== '' ? parseInt(document.getElementById('if-lastkm').value, 10) : null,
+        lastDate: document.getElementById('if-lastdate').value || '',
+        cheat: {
+          spec: document.getElementById('if-spec').value.trim(),
+          parts: document.getElementById('if-parts').value.trim(),
+          tools: document.getElementById('if-tools').value.trim(),
+          torque: document.getElementById('if-torque').value.trim()
+        }
+      };
+      if (id) {
+        const idx = state.intervals.findIndex(x => x.id === id);
+        if (idx >= 0) state.intervals[idx] = obj;
+      } else {
+        state.intervals.push(obj);
+      }
+      await saveState();
+      closeModal('modal-interval');
+      renderAll();
+      toast('Intervall gespeichert');
+    }
+    function deleteIntervalFromModal() {
+      const id = document.getElementById('if-id').value;
+      if (!id) return;
+      customConfirm('Intervall löschen?', 'Dieses Intervall aus dem Cockpit entfernen?', async () => {
+        state.intervals = state.intervals.filter(x => x.id !== id);
+        await saveState();
+        closeModal('modal-interval');
+        renderAll();
+        toast('Intervall entfernt');
+      });
+    }
+
+    // Eintrag Modal
+    let efType = 'diy';
+    let efSelectedSubcats = [];
+    let efPendingFiles = []; // { id, name, type, size, dataUrl, isNew }
+    let efRemovedFileIds = [];
+
+    function setEntryType(type) {
+      efType = type;
+      document.getElementById('ef-type-diy').className = 'toggle-opt ' + (type === 'diy' ? 'active-diy' : '');
+      document.getElementById('ef-type-workshop').className = 'toggle-opt ' + (type === 'workshop' ? 'active-workshop' : '');
+      document.getElementById('ef-workshop-wrap').style.display = type === 'workshop' ? 'flex' : 'none';
+    }
+
+    function openEntryModal(entryId = null, prefill = null) {
+      efPendingFiles = [];
+      efRemovedFileIds = [];
+      const pSel = document.getElementById('ef-parent-cat');
+      pSel.innerHTML = state.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+      document.getElementById('ef-parts-wrap').innerHTML = '';
+
+      const item = entryId ? state.entries.find(x => x.id === entryId) : null;
+      document.getElementById('entry-modal-title').textContent = item ? 'Eintrag bearbeiten' : 'Neuer Wartungseintrag';
+      document.getElementById('ef-id').value = item ? item.id : '';
+      setEntryType(item ? item.type : 'diy');
+      document.getElementById('ef-workshop').value = item ? (item.workshopName || '') : '';
+      document.getElementById('ef-date').value = item ? item.date : todayIso();
+      document.getElementById('ef-km').value = item ? item.mileage : (activeVeh().mileage || 0);
+      document.getElementById('ef-cost').value = item ? item.cost : '';
+      document.getElementById('ef-title').value = item ? item.title : (prefill ? prefill.title : '');
+      document.getElementById('ef-notes').value = item ? (item.notes || '') : (prefill ? prefill.notes : '');
+
+      if (item) {
+        pSel.value = item.parentCatId;
+        efSelectedSubcats = [...(item.subcats || [])];
+        (item.parts || []).forEach(p => addPartRow(p));
+        efPendingFiles = (item.attachments || []).map(a => ({ ...a, dataUrl: fileUrlCache[a.id] || '', isNew: false }));
+      } else if (prefill) {
+        pSel.value = prefill.parentCatId;
+        efSelectedSubcats = [...prefill.subcats];
+        (prefill.parts || []).forEach(p => addPartRow(p));
+      } else {
+        pSel.value = state.categories[0].id;
+        efSelectedSubcats = state.categories[0].name === 'Ölwechsel' ? ['Motoröl', 'Ölfilter'] : [state.categories[0].subs[0]];
+      }
+
+      renderEntrySubcatChips(false);
+      renderEntryAttPreview();
+      openModal('modal-entry');
+      hydrateIcons(document.getElementById('modal-entry'));
+    }
+
+    function renderEntrySubcatChips(resetDefault = false) {
+      const cat = state.categories.find(c => c.id === document.getElementById('ef-parent-cat').value);
+      if (!cat) return;
+      if (resetDefault) {
+        efSelectedSubcats = cat.name === 'Ölwechsel' ? [...cat.subs] : [];
+      }
+      const wrap = document.getElementById('ef-subcat-chips');
+      wrap.innerHTML = cat.subs.map(s => {
+        const active = efSelectedSubcats.includes(s);
+        return `<span class="chip ${active ? 'selected' : ''}" onclick="toggleEntrySubcat('${esc(s)}')">${active ? '✓ ' : ''}${esc(s)}</span>`;
+      }).join('');
+    }
+    function toggleEntrySubcat(sub) {
+      if (efSelectedSubcats.includes(sub)) efSelectedSubcats = efSelectedSubcats.filter(s => s !== sub);
+      else efSelectedSubcats.push(sub);
+      renderEntrySubcatChips(false);
+    }
+
+    function addPartRow(p = {}) {
+      const wrap = document.getElementById('ef-parts-wrap');
+      const row = document.createElement('div');
+      row.className = 'grid grid-4 part-row';
+      row.style.gap = '6px';
+      row.innerHTML = `
+        <input type="text" class="p-name" placeholder="Bezeichnung" value="${esc(p.name || '')}" />
+        <input type="text" class="p-brand" placeholder="Hersteller" value="${esc(p.brand || '')}" />
+        <input type="text" class="p-num mono" placeholder="Teilenr." value="${esc(p.partNumber || '')}" />
+        <div style="display:flex;gap:4px;">
+          <input type="text" class="p-qty" placeholder="Menge/€" value="${esc(p.qtyPrice || '')}" />
+          <button type="button" class="btn btn-danger btn-icon btn-sm" onclick="this.closest('.part-row').remove()">×</button>
+        </div>`;
+      wrap.appendChild(row);
+    }
+
+    // Drag & Drop Files
+    const dz = document.getElementById('ef-dropzone');
+    ['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); }));
+    ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); }));
+    dz.addEventListener('drop', e => { if (e.dataTransfer.files.length) processEntryFiles(e.dataTransfer.files); });
+    function handleEntryFiles(e) { if (e.target.files.length) processEntryFiles(e.target.files); e.target.value = ''; }
+
+    async function processEntryFiles(files) {
+      for (const f of Array.from(files)) {
+        const isImg = f.type.startsWith('image/');
+        const isPdf = f.type === 'application/pdf';
+        if (!isImg && !isPdf) { toast(`Nicht unterstützt: ${f.name}`, 'err'); continue; }
+        const dataUrl = isImg ? await compressImage(f, 1500, 0.82) : await readAsDataUrl(f);
+        efPendingFiles.push({
+          id: uid('file'),
+          name: f.name,
+          type: isImg ? 'image/jpeg' : 'application/pdf',
+          size: Math.round(dataUrl.length * 0.75),
+          dataUrl,
+          isNew: true
+        });
+      }
+      renderEntryAttPreview();
+    }
+
+    function renderEntryAttPreview() {
+      const wrap = document.getElementById('ef-att-preview');
+      wrap.innerHTML = efPendingFiles.map((a, idx) => `
+        <div style="position:relative;display:inline-flex;align-items:center;gap:6px;background:var(--elev);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px;">
+          ${a.type === 'application/pdf' ? '📄' : (a.dataUrl ? `<img src="${a.dataUrl}" style="width:28px;height:28px;object-fit:cover;border-radius:4px;"/>` : '🖼️')}
+          <span style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(a.name)}</span>
+          <button type="button" style="border:none;background:none;color:#f87171;font-weight:800;cursor:pointer;" onclick="removePendingFile(${idx})">×</button>
+        </div>`).join('');
+    }
+    function removePendingFile(idx) {
+      const rem = efPendingFiles.splice(idx, 1)[0];
+      if (rem && !rem.isNew) efRemovedFileIds.push(rem.id);
+      renderEntryAttPreview();
+    }
+
+    async function saveEntryForm(e) {
+      e.preventDefault();
+      if (efSelectedSubcats.length === 0) {
+        toast('Bitte mindestens eine Unterkategorie auswählen!', 'err');
+        return;
+      }
+      const id = document.getElementById('ef-id').value;
+      const km = parseInt(document.getElementById('ef-km').value, 10) || 0;
+      const parts = Array.from(document.querySelectorAll('#ef-parts-wrap .part-row')).map(r => ({
+        name: r.querySelector('.p-name').value.trim(),
+        brand: r.querySelector('.p-brand').value.trim(),
+        partNumber: r.querySelector('.p-num').value.trim(),
+        qtyPrice: r.querySelector('.p-qty').value.trim()
+      })).filter(p => p.name || p.partNumber);
+
+      for (const remId of efRemovedFileIds) {
+        await idbDelete('files', remId);
+        delete fileUrlCache[remId];
+      }
+      const attMeta = [];
+      for (const f of efPendingFiles) {
+        if (f.isNew) {
+          await idbPut('files', { id: f.id, name: f.name, type: f.type, size: f.size, dataUrl: f.dataUrl });
+          if (f.type.startsWith('image/')) fileUrlCache[f.id] = f.dataUrl;
+        }
+        attMeta.push({ id: f.id, name: f.name, type: f.type, size: f.size });
+      }
+
+      const obj = {
+        id: id || uid('ent'),
+        vehicleId: activeVeh().id,
+        type: efType,
+        workshopName: efType === 'workshop' ? document.getElementById('ef-workshop').value.trim() : '',
+        date: document.getElementById('ef-date').value,
+        mileage: km,
+        cost: parseFloat(document.getElementById('ef-cost').value) || 0,
+        parentCatId: document.getElementById('ef-parent-cat').value,
+        subcats: [...efSelectedSubcats],
+        title: document.getElementById('ef-title').value.trim(),
+        parts,
+        notes: document.getElementById('ef-notes').value.trim(),
+        attachments: attMeta
+      };
+
+      if (id) {
+        const idx = state.entries.findIndex(x => x.id === id);
+        if (idx >= 0) state.entries[idx] = obj;
+      } else {
+        state.entries.push(obj);
+      }
+
+      if (document.getElementById('ef-sync-km').checked && km > (activeVeh().mileage || 0)) {
+        activeVeh().mileage = km;
+      }
+
+      await saveState();
+      closeModal('modal-entry');
+      renderAll();
+      toast('Wartungseintrag gespeichert!');
+    }
+
+    function deleteEntry(id) {
+      const e = state.entries.find(x => x.id === id);
+      if (!e) return;
+      customConfirm('Eintrag löschen?', `„${e.title}“ inkl. aller angehängten Belege wirklich löschen?`, async () => {
+        for (const a of (e.attachments || [])) {
+          await idbDelete('files', a.id);
+          delete fileUrlCache[a.id];
+        }
+        state.entries = state.entries.filter(x => x.id !== id);
+        await saveState();
+        renderAll();
+        toast('Eintrag gelöscht');
+      });
+    }
+
+    // Reifen Modal
+    function openTireModal(tireId = null) {
+      const t = tireId ? state.tireSets.find(x => x.id === tireId) : null;
+      document.getElementById('tire-modal-title').textContent = t ? 'Radsatz bearbeiten' : 'Neuer Radsatz';
+      document.getElementById('tf-id').value = t ? t.id : '';
+      document.getElementById('tf-name').value = t ? t.name : '';
+      document.getElementById('tf-season').value = t ? t.season : 'summer';
+      document.getElementById('tf-size').value = t ? (t.size || '') : '';
+      document.getElementById('tf-brand').value = t ? (t.brand || '') : '';
+      document.getElementById('tf-dot').value = t ? (t.dot || '') : '';
+      document.getElementById('tf-storage').value = t ? (t.storage || '') : '';
+      document.getElementById('tf-pressure').value = t ? (t.pressure || '') : '2,7 / 2,5 bar';
+      document.getElementById('tf-torque').value = t ? (t.torque || '') : '120 Nm';
+      const tr = (t && t.tread) || { vl: 7.0, vr: 7.0, hl: 7.0, hr: 7.0 };
+      document.getElementById('tf-vl').value = tr.vl;
+      document.getElementById('tf-vr').value = tr.vr;
+      document.getElementById('tf-hl').value = tr.hl;
+      document.getElementById('tf-hr').value = tr.hr;
+      document.getElementById('tf-km').value = t ? (t.totalKm || 0) : 0;
+      document.getElementById('tf-delete-btn').style.display = t ? 'inline-flex' : 'none';
+      openModal('modal-tire');
+    }
+    async function saveTireForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('tf-id').value;
+      const existing = id ? state.tireSets.find(x => x.id === id) : null;
+      const obj = {
+        id: id || uid('tire'),
+        vehicleId: activeVeh().id,
+        name: document.getElementById('tf-name').value.trim(),
+        season: document.getElementById('tf-season').value,
+        mounted: existing ? existing.mounted : false,
+        mountedAtKm: existing ? existing.mountedAtKm : 0,
+        size: document.getElementById('tf-size').value.trim(),
+        brand: document.getElementById('tf-brand').value.trim(),
+        dot: document.getElementById('tf-dot').value.trim(),
+        storage: document.getElementById('tf-storage').value.trim(),
+        pressure: document.getElementById('tf-pressure').value.trim(),
+        torque: document.getElementById('tf-torque').value.trim(),
+        tread: {
+          vl: parseFloat(document.getElementById('tf-vl').value) || 0,
+          vr: parseFloat(document.getElementById('tf-vr').value) || 0,
+          hl: parseFloat(document.getElementById('tf-hl').value) || 0,
+          hr: parseFloat(document.getElementById('tf-hr').value) || 0
+        },
+        totalKm: parseInt(document.getElementById('tf-km').value, 10) || 0
+      };
+      if (id) {
+        const idx = state.tireSets.findIndex(x => x.id === id);
+        if (idx >= 0) state.tireSets[idx] = obj;
+      } else {
+        state.tireSets.push(obj);
+      }
+      await saveState();
+      closeModal('modal-tire');
+      renderAll();
+      toast('Radsatz gespeichert');
+    }
+    function deleteTireFromModal() {
+      const id = document.getElementById('tf-id').value;
+      if (!id) return;
+      customConfirm('Radsatz löschen?', 'Diesen Radsatz wirklich entfernen?', async () => {
+        state.tireSets = state.tireSets.filter(x => x.id !== id);
+        await saveState();
+        closeModal('modal-tire');
+        renderAll();
+        toast('Radsatz gelöscht');
+      });
+    }
+
+    /* =========================================================================
+       13. DYNAMISCHES PWA MANIFEST & INSTALLATIONSPAKET
+    ========================================================================= */
+    const S4_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff2a38"/><stop offset="100%" stop-color="#8f111a"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="#0c0d10"/><rect x="36" y="36" width="440" height="440" rx="88" fill="url(#g)"/><text x="256" y="318" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-weight="900" font-style="italic" font-size="220">S4</text></svg>`;
+
+    function getManifestObj() {
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(S4_ICON_SVG);
+      return {
+        name: 'S4 Cockpit – Digitale Wartungshistorie',
+        short_name: 'S4 Cockpit',
+        start_url: './index.html',
+        display: 'standalone',
+        background_color: '#0c0d10',
+        theme_color: '#0c0d10',
+        icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
+      };
+    }
+
+    function initPwaMeta() {
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(S4_ICON_SVG);
+      document.getElementById('pwa-icon-link').href = iconUrl;
+      document.getElementById('pwa-apple-icon').href = iconUrl;
+      const manifestBlob = new Blob([JSON.stringify(getManifestObj())], { type: 'application/manifest+json' });
+      document.getElementById('pwa-manifest-link').href = URL.createObjectURL(manifestBlob);
+    }
+
+    function downloadPwaManifest() {
+      downloadTextFile(JSON.stringify(getManifestObj(), null, 2), 'manifest.json', 'application/json');
+      toast('manifest.json heruntergeladen');
+    }
+    function downloadPwaSw() {
+      const swCode = `const CACHE='s4-cockpit-v2';self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.json'])));self.skipWaiting();});self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});`;
+      downloadTextFile(swCode, 'sw.js', 'application/javascript');
+      toast('sw.js heruntergeladen');
+    }
+
+    /* =========================================================================
+       14. APP-START
+    ========================================================================= */
+    async function boot() {
+      initPwaMeta();
+      db = await idbOpen();
+      const saved = await idbGet('appState', 'main');
+      if (saved && saved.data) {
+        state = saved.data;
+      } else {
+        state = createDefaultState();
+        await saveState();
+      }
+      // Bilder für schnelle Thumbnails in Cache laden
+      const files = await idbGetAll('files');
+      files.forEach(f => {
+        if (f.type && f.type.startsWith('image/')) fileUrlCache[f.id] = f.dataUrl;
+      });
+      applyGarageMode();
+      renderAll();
+    }
+
+    window.addEventListener('DOMContentLoaded', boot);
+  </script>
+</body>
+</html>
